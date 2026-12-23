@@ -13,7 +13,8 @@ import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { registerHooks } from "node:module";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { controlerLiens, lireFusions, lireRedirections } from "./garde-liens.mjs";
 import { controlerHydratation } from "./controle-hydratation.mjs";
 import { chargerTypescript, premierRendu } from "./garde-premier-rendu.mjs";
@@ -56,16 +57,16 @@ function construire(m) {
   const dossier = fs.mkdtempSync(path.join(tmp, "site-"));
   const a = (l) => `<li><a href="${l.href}">${l.icone ? `<svg aria-hidden="true"><use href="/assets/icones.svg#${l.icone}"></use></svg>` : ""}${l.libelle}</a></li>`;
   const nav = `<nav id="menu-site" class="s2-nav"><ul class="s2-familles">${m.familles.map((f) => `<li class="s2-famille"><div class="s2-tete"><a href="${f.href}" class="s2-titre">${f.libelle}</a>${f.groupes.length ? `<button aria-expanded="false" aria-controls="menu-${f.id}"></button></div><div id="menu-${f.id}" class="s2-panneau" hidden=""><div class="s2-groupes">${f.groupes.map((g, i) => `<div class="s2-groupe"><p>Groupe ${i}</p><ul>${g.map(a).join("")}</ul></div>`).join("")}</div></div>` : "</div>"}</li>`).join("")}</ul></nav>`;
-  const formulaire = m.formulaire ? `<div id="hero-form" class="f2" data-cles="${m.cles}"><noscript>${m.noscript ? '<p class="f2-sans-js">Activez JavaScript.</p>' : ""}</noscript><form><fieldset><button type="button" value="a">A</button><button type="button" value="b">B</button></fieldset><fieldset></fieldset><fieldset><input type="tel"/><button type="submit"${m.disabled}>Envoyer</button></fieldset></form></div>` : "";
+  const formulaire = m.formulaire ? `<div id="hero-form" class="f2" data-cles="${m.cles}"><noscript>${m.noscript ? '<p class="f2-sans-js">Activez JavaScript.</p>' : ""}</noscript><form><fieldset><div class="f2-choix"><button type="button" value="a"><span>${m.libelle ?? "A"}</span></button><button type="button" value="b">B</button></div></fieldset><fieldset></fieldset><fieldset><input type="tel"/><button type="submit"${m.disabled}>Envoyer</button></fieldset></form></div>` : "";
   for (const p of [...m.pages, "404.html"]) {
     const u = `https://${D}/${p ? `${p}/` : ""}`;
-    const html = `<!DOCTYPE html><html lang="fr-CH"><head><title>${m.titres[p] ?? `Page ${p}`}</title><meta name="description" content="${m.descriptions[p] ?? `Page ${p}, ${"texte ".repeat(12)}fin.`}"/>${m.ferme === p ? '<meta name="robots" content="noindex, follow"/>' : ""}${p === "404.html" ? "" : `<link rel="canonical" href="${u}"/>`}<link rel="stylesheet" href="/assets/j.css"/></head><body><header>${p === m.sansNav ? "" : nav.repeat(m.nav)}</header><main><h1>${p}</h1><p>Texte propre a ${p}.</p>${p === "" ? formulaire : ""}${m.corps[p] ?? ""}</main><footer class="s2-pied">${m.pied.map((h) => `<a href="${h}">x</a>`).join("")}</footer>${m.script ? `<script src="/assets/app.js"></script>` : ""}</body></html>`;
+    const html = `<!DOCTYPE html><html lang="${m.langue ?? "fr-CH"}"><head><title>${m.titres[p] ?? `Page ${p}`}</title><meta name="description" content="${m.descriptions[p] ?? `Page ${p}, ${"texte ".repeat(12)}fin.`}"/>${m.ferme === p ? '<meta name="robots" content="noindex, follow"/>' : ""}${p === "404.html" ? "" : `<link rel="canonical" href="${u}"/>`}<link rel="stylesheet" href="/assets/j.css"/></head><body><header>${p === m.sansNav ? "" : nav.repeat(m.nav)}</header><main><h1>${p}</h1><p>Texte propre a ${p}.</p>${p === "" ? formulaire : ""}${m.corps[p] ?? ""}</main><footer class="s2-pied">${m.pied.map((h) => `<a href="${h}">x</a>`).join("")}</footer>${m.script ? `<script src="/assets/app.js"></script>` : ""}</body></html>`;
     const f = p === "404.html" ? "404.html" : path.join(p, "index.html");
     fs.mkdirSync(path.dirname(path.join(dossier, f)), { recursive: true });
     fs.writeFileSync(path.join(dossier, f), html);
   }
   fs.mkdirSync(path.join(dossier, "assets"));
-  fs.writeFileSync(path.join(dossier, "assets/j.css"), `:root{--or:${m.menuActif};--socle-panneau-fond:#fff;--socle-menu-actif:var(--or)}`);
+  fs.writeFileSync(path.join(dossier, "assets/j.css"), `:root{--or:${m.menuActif};--socle-panneau-fond:#fff;--socle-menu-actif:var(--or)}.f2{width:18rem;font:16px monospace}.f2-choix{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.f2-choix>button{padding:.5rem;font:inherit}.f2-choix span{display:block;min-width:0;hyphens:auto;overflow-wrap:break-word}${m.css ?? ""}`);
   fs.writeFileSync(path.join(dossier, "assets/icones.svg"), '<svg><symbol id="a"></symbol></svg>');
   if (m.script) fs.writeFileSync(path.join(dossier, "assets/app.js"), m.script);
   return dossier;
@@ -149,6 +150,40 @@ rouge("8 phrase sans JavaScript absente", await garde(avec((m) => { m.noscript =
 rouge("8 envoi actif sans JavaScript", await garde(avec((m) => { m.disabled = ""; })), /^8:le bouton d'envoi/);
 
 /* 11. Les longueurs servies, en caracteres reels. */
+/* 14. L'espace devant « ? ! : ; », selon la langue. */
+const dit = (langue, texte, css = "") => garde(avec((m) => { m.langue = langue; m.corps.faq = `<p>${texte}</p>`; m.css = css; }));
+rouge("14 de : espace fine devant « ? »", await dit("de-CH", "Was kostet das\u202f?"), /^14:.*Was kostet das.*aucune espace/);
+rouge("14 de : espace insecable ecrite en entite, devant « : »", await dit("de-CH", "St&auml;rke&nbsp;: 4 mm"), /^14:.*aucune espace/);
+rouge("14 de : espace simple, dans du gras", await dit("de-CH", "<b>Preis</b> : nach Aufwand"), /^14:.*Preis :/);
+vert("14 de : signes colles, heures, adresse", await dit("de-CH", 'Was kostet das? Stärke: 4 mm; von 10:00 bis 12:00! <a href="https://exemple.invalid/a">https://exemple.invalid/a</a>'));
+rouge("14 fr : signe colle", await dit("fr-CH", "Combien coûte la pose?"), /^14:.*espace insecable/);
+rouge("14 fr : espace simple", await dit("fr-CH", "Epaisseur : 4 mm"), /^14:.*espace insecable/);
+vert("14 fr : espace fine ou insecable, heures", await dit("fr-CH", "Combien\u202f? Epaisseur&nbsp;: 4 mm, de 10:00 à 12:00\u202f!"));
+rouge("14 de : espace ajoutee par une feuille de style", await dit("de-CH", "Gut.", 'td::before{content:attr(data-t) " : "}'), /^14:assets\/j\.css : content attr/);
+rouge("14 de : la meme, fine et codee", await dit("de-CH", "Gut.", "td::before{content:attr(data-t)'\\202f:'}"), /^14:assets\/j\.css/);
+vert("14 de : deux-points colles dans la feuille, autres content", await dit("de-CH", "Gut.", 'td::before{content:attr(data-t) ": "}i::after{content:" "}b::after{content:""}.x{justify-content:center}'));
+vert("14 fr : la feuille garde son espace", await dit("fr-CH", "Bien.", 'td::before{content:attr(data-t) " : "}'));
+
+/* L'espace fine posee au rendu (src/lib/fine.ts et fine-jsx), dans les deux langues. */
+const enUrl = (code) => `data:text/javascript,${encodeURIComponent(code)}`;
+registerHooks({
+  resolve(nom, contexte, suite) {
+    const langue = contexte.parentURL?.match(/\?(fr|de|sans)$/)?.[1];
+    if (nom === "@/data/config") return { url: enUrl(`export const SITE_CONFIG = ${langue === "sans" ? "{}" : `{ langue: "${langue}" }`}`), shortCircuit: true };
+    if (nom === "@/lib/fine") return { url: `${pathToFileURL(path.join(racine, "socle/batiment-v2/src/lib/fine.ts")).href}?${langue}`, shortCircuit: true };
+    if (nom === "react") return { url: enUrl("export const Fragment = Symbol.for('f'); export const isValidElement = (x) => Boolean(x && x.type); export const cloneElement = (e, p) => ({ ...e, props: { ...e.props, ...p } });"), shortCircuit: true };
+    if (nom === "react/jsx-runtime") return { url: enUrl("export const Fragment = Symbol.for('f'); export const jsx = (type, props) => ({ type, props }); export const jsxs = jsx;"), shortCircuit: true };
+    return suite(nom, contexte);
+  },
+});
+const rendu = {};
+for (const l of ["fr", "de", "sans"]) rendu[l] = await import(`${pathToFileURL(path.join(racine, "socle/batiment-v2/src/lib/fine-jsx/jsx-runtime.ts")).href}?${l}`);
+const enfants = (l, c) => JSON.stringify(rendu[l].jsx("p", { children: c }).props.children);
+const morceaux = ["Quoi ? Voici : a ; b !", ["Avant ", rendu.fr.jsx("b", { children: "x" }), "?"], "de 10:00 à 12:00"];
+dire(enfants("fr", morceaux[0]) === JSON.stringify("Quoi\u202f? Voici\u202f: a\u202f; b\u202f!") && JSON.parse(enfants("fr", morceaux[1]))[2] === "\u202f?" && enfants("fr", morceaux[2]) === JSON.stringify(morceaux[2]), "vert  fr : espace fine posee au rendu, aussi apres du gras, jamais dans une heure");
+dire(morceaux.every((c) => enfants("sans", c) === enfants("fr", c)), "vert  sans `langue`, un site romand rend comme avant");
+dire(["Was? Hier: a; b!", ["Vor ", rendu.de.jsx("b", { children: "x" }), "?"]].every((c) => enfants("de", c) === JSON.stringify(c)), "vert  de : rien n'est ajoute au rendu");
+
 const long = (n) => "a".repeat(n);
 vert("11 titre de 70, descriptions de 70 et 170", await garde(avec((m) => { m.titres.faq = long(70); m.descriptions.faq = long(70); m.descriptions.tarifs = long(170); })));
 vert("11 une entite compte pour un caractere", await garde(avec((m) => { m.titres.faq = `${long(69)}&#x27;`; m.descriptions.faq = `${long(169)}&amp;`; })));
@@ -283,6 +318,13 @@ else {
 }
 
 if (avecJs) {
+  /* 15. Un mot plus large que son bouton, a 360 et 390 px. */
+  const bouton = (langue, libelle) => garde(avec((m) => { m.langue = langue; m.libelle = libelle; }), { js: true, parGabarit: 0 });
+  rouge("15 de : mot plus large que son bouton", await bouton("de-CH", "Doppelverglasung"), /^15:« Doppelverglasung » depasse de \d+ px son bouton a 360 px/);
+  vert("15 de : la coupe prevue suffit", await bouton("de-CH", "Doppel\u00adverglasung"));
+  rouge("15 fr : mot plus large que son bouton", await bouton("fr-CH", "Imperméabilisation"), /^15:« Imperméabilisation »/);
+  vert("15 fr : la coupe prevue, et un trait d'union", await bouton("fr-CH", "Imperméa\u00adbilisation porte-fenêtre"));
+
   const or = (couleur) => avec((m) => { m.menuActif = couleur; });
   vert("7 titre de la famille ouverte, contraste 5", await garde(or("hsl(0 0% 43%)"), { js: true, parGabarit: 0 }));
   rouge("7 titre de la famille ouverte en or sur blanc", await garde(or("hsl(41 88% 61%)"), { js: true, parGabarit: 0 }), /^7:--socle-menu-actif sur --socle-panneau-fond : contraste 1\.\d+/);

@@ -239,6 +239,63 @@ export async function contrastes(racine, domaine) {
 }
 
 /**
+ * L'espace devant « ? ! : ; » suit la langue de la page : insecable en francais,
+ * aucune en allemand. Rend les morceaux fautifs du texte affiche.
+ */
+export function espacesFautives(html, langue) {
+  const texte = (html.match(/<body\b[\s\S]*<\/body>/i)?.[0] ?? html)
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/<(script|style|svg|code|pre|textarea|template)\b[\s\S]*?<\/\1>/gi, "\n")
+    .replace(/<\/?(?:a|abbr|b|em|i|small|span|strong|u|mark|time)\b[^>]*>/gi, "")
+    .replace(/<[^>]+>/g, "\n")
+    .replace(/&(?:nbsp|#160|#xa0);/gi, "\u00a0").replace(/&(?:#8239|#x202f);/gi, "\u202f").replace(/&(?:#x27|#39|apos);/g, "'").replace(/&(?:quot|#34);/g, '"').replace(/&amp;/g, "&").replace(/&([a-z])(?:uml|acute|grave|circ|cedil);/gi, "$1").replace(/&#?[a-z0-9]+;/gi, "x");
+  const motif = langue === "de" ? /[\p{L}\p{N})»"'%][ \u00a0\u202f\u2009]+[?!:;](?=\s|$)/gu : /[\p{L}\p{N})»"'%] *[?!:;](?=\s|$)/gu;
+  return [...texte.matchAll(motif)].map((m) => texte.slice(Math.max(0, m.index - 24), m.index + m[0].length).split("\n").at(-1).trim());
+}
+
+/** La meme espace, ajoutee par une feuille de style (`content: attr(x) " : "`), sur un site allemand. */
+export function espacesDuCss(css) {
+  return [...css.matchAll(/(?<![-\w])content\s*:\s*((?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|[^;{}"'])*)/g)]
+    .map((m) => m[1].trim())
+    .filter((v) => [...v.matchAll(/"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)'/g)].some((s) => /[ \u00a0\u202f\u2009]+[?!:;]/.test((s[1] ?? s[2]).replace(/\\([0-9a-f]{1,6}) ?/gi, (_, x) => String.fromCodePoint(parseInt(x, 16))))));
+}
+
+/**
+ * Les mots plus larges que leur bouton, dans le formulaire du socle, a 360 et
+ * 390 px. La cesure automatique ne compte pas : tous les navigateurs ne l'ont pas
+ * en allemand. Seuls comptent un trait d'union et une coupe prevue (U+00AD).
+ */
+export async function motsTropLarges(racine, domaine) {
+  const vus = new Map();
+  for (const largeur of [360, 390]) {
+    let lus = [];
+    const releve = `(async () => {
+      await document.fonts.ready;
+      const f = document.querySelector(".f2");
+      if (!f) return [];
+      const feuille = document.head.appendChild(document.createElement("style"));
+      feuille.textContent = ".f2-etape{display:block!important}.f2 button,.f2 button *{hyphens:manual!important;overflow-wrap:normal!important;word-break:normal!important}";
+      await document.fonts.ready;
+      const out = [];
+      for (const b of f.querySelectorAll("button")) {
+        const s = getComputedStyle(b), droite = b.getBoundingClientRect().right - parseFloat(s.paddingRight) - parseFloat(s.borderRightWidth);
+        const marche = document.createTreeWalker(b, NodeFilter.SHOW_TEXT);
+        for (let t = marche.nextNode(); t; t = marche.nextNode()) for (const m of t.data.matchAll(/\\S+/g)) {
+          const r = document.createRange(); r.setStart(t, m.index); r.setEnd(t, m.index + m[0].length);
+          const de = Math.max(...[...r.getClientRects()].map((x) => x.right)) - droite;
+          if (de > 0.5) out.push([m[0], Math.ceil(de)]);
+        }
+      }
+      return out;
+    })()`;
+    const { erreurs } = await controlerJs(racine, ["index.html"], null, domaine, { lecture: { styles: "polices", espion: "0", releve, largeur, recevoir: (_, v) => { lus = v; } } });
+    if (erreurs.length) throw new Error(`boutons illisibles a ${largeur} px : ${erreurs[0]}`);
+    for (const [mot, de] of lus) if (!vus.has(mot)) vus.set(mot, `« ${mot} » depasse de ${de} px son bouton a ${largeur} px`);
+  }
+  return [...vus.values()];
+}
+
+/**
  * Les redirections qui menent a une adresse elle-meme redirigee ou fusionnee :
  * deux sauts pour le visiteur et pour Google. Un avis, avec la cible finale.
  * `table` : Map(ancienne -> cible), chemins sans « / » final.
@@ -367,6 +424,22 @@ export async function verifierPages(dossier, { redirections = [], fusionnees = n
 
   /* 10. Tous les liens internes, dans le HTML puis apres le JavaScript. */
   defauts.push(...verifierLongueurs(racine, pages));
+
+  /* 14. L'espace devant « ? ! : ; », selon la langue. */
+  const fautives = new Map();
+  let langueSite = null;
+  for (const p of pages) {
+    const h = lire(path.join(racine, p));
+    const langue = h.match(/<html\b[^>]*\blang="(fr|de)/i)?.[1].toLowerCase();
+    if (p === "index.html") langueSite = langue;
+    if (langue) for (const x of espacesFautives(h, langue)) fautives.set(x, [...(fautives.get(x) ?? []), adresse(p)]);
+  }
+  for (const [x, ou] of [...fautives].slice(0, 20)) defauts.push(`14:« ${x} » : ${langueSite === "de" ? "aucune espace devant ce signe en allemand" : "une espace insecable devant ce signe en francais"}, ${ou.length} fois, ${ou[0]}`);
+  if (fautives.size > 20) defauts.push(`14:(+${fautives.size - 20} autres morceaux)`);
+  if (langueSite === "de") for (const f of fs.readdirSync(racine, { recursive: true }).filter((x) => x.endsWith(".css"))) for (const v of new Set(espacesDuCss(lire(path.join(racine, f))))) defauts.push(`14:${f.split(path.sep).join("/")} : content ${v} ajoute une espace devant ce signe`);
+
+  /* 15. Aucun mot plus large que son bouton, au telephone. */
+  if (js) for (const x of await motsTropLarges(racine, domaine)) defauts.push(`15:${x} : ecrire la coupe prevue dans formulaire.ts, « Doppel\\u00ADverglasung »`);
 
   const bilan = await controlerLiens(racine, { redirections, fusions, strict: true, js, parGabarit });
   for (const d of bilan.defauts) defauts.push(/^liens:fusionnee /.test(d) ? `3:lien vers la page ${d.slice(6)}` : `10:${d.replace(/^liens:/, "")}`);

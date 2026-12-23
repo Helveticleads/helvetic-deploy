@@ -21,7 +21,7 @@ aucune différence.
 | `src/components/layout/StickyMobileCTA.tsx` | socle v2 | barre collante du bas, dans une région nommée |
 | `src/components/socle/Formulaire.tsx`, `ChampVille.tsx`, `champs.ts`, `formulaire.css`, `ouvrir-formulaire.ts` | socle v2 | formulaire (§ 5) |
 | `src/components/socle/Lien.tsx` | socle v2 | lien interne à la forme `slashFinal` |
-| `scripts/garde-socle-v2.mjs`, `garde-liens.mjs`, `garde-premier-rendu.mjs`, `garde-promesses.mjs`, `lastmod.mjs` | socle v2 | gardes (§ 9, 10, 13 et 14) |
+| `scripts/garde-socle-v2.mjs`, `garde-liens.mjs`, `garde-premier-rendu.mjs`, `garde-promesses-commune.mjs`, `lastmod.mjs` | socle v2 | gardes (§ 9, 10, 13 et 14) |
 | `deploy/csp-batiment.conf` | socle v2 | politique de sécurité en rapport seul (§ 11) |
 | `src/components/socle/contrat.ts` | socle v2 | forme des données, limites |
 | `src/components/socle/textes.ts` | socle v2 | textes des gabarits, FR et DE |
@@ -255,6 +255,25 @@ Le fichier règle aussi `scroll-padding-top` : retirer l'ancienne règle du site
 - **`Signature`** : reçoit `place` (`entete`, `panneau`, `pied`, `separateur`) et
   rend un décor, ou `null`.
 
+### L'espace fine
+
+`src/lib/fine.ts` et `src/lib/fine-jsx/` posent l'espace fine devant « ? ! : ; » au
+rendu, donc à l'affichage comme dans le HTML servi. Ils suivent `langue` dans
+`SITE_CONFIG` : `de` n'ajoute rien, `fr` ou rien d'écrit fait comme avant. Fichiers
+facultatifs : le socle ne les pose pas sur un site qui ne les a pas, et les met à
+jour sur les autres.
+
+### Les contours des cantons
+
+`src/components/socle/cantons.svg` : les 26 cantons, un `<symbol>` chacun, en
+`currentColor`. Les noms sont les mêmes dans les deux langues : `canton-zh`,
+`canton-vd`... le sigle officiel en minuscules. `canton-be-romand` et
+`canton-vs-romand` ajoutent la partie romande en plein dans le contour.
+
+**Source et licence** : swisstopo, swissBOUNDARIES3D, lu le 23.12.2026, simplifié.
+Géodonnées libres, usage commercial permis, **source obligatoire** : le site écrit
+« © swisstopo » dans ses mentions légales ou son Impressum.
+
 ## 8. Les huit menus de la vague 1 entrent dans le contrat
 
 Vérifié sur les fiches (§ 4 et 5), avec le nombre de pages visé.
@@ -303,6 +322,8 @@ node ./scripts/garde-socle.mjs && node ./scripts/garde-socle-v2.mjs && ... && no
 | 11 | un titre vide ou de plus de 70 caractères, une description hors de 70 à 170 |
 | 12 | `swiss-localities.ts` : un même nom et un même code postal dans deux cantons, ou une liste illisible |
 | 13 | une valeur changeante au premier rendu (§ 13) |
+| 14 | l'espace devant « ? ! : ; » : insécable en français, aucune en allemand, y compris celle qu'ajoute une feuille de style (`content: attr(x) " : "`) |
+| 15 | un mot plus large que son bouton, dans le formulaire du socle, à 360 ou 390 px |
 
 - Les familles `zones` et `guides` sont hors du refus 3 : leurs pages sont trop
   nombreuses pour le menu. Garder ces deux `id`.
@@ -330,6 +351,13 @@ node ./scripts/garde-socle.mjs && node ./scripts/garde-socle-v2.mjs && ... && no
 - Double saut : une ligne de `redirections` ou de `fusions` qui mène à une adresse
   elle-même redirigée ou fusionnée donne un avis, avec la cible finale à écrire. Le
   build continue.
+- Refus 14 : la langue est celle de `<html lang>`. Seul le texte affiché est lu, ni
+  les titres ni les attributs. Les feuilles de style ne sont lues que sur un site
+  allemand.
+- Refus 15 : la césure automatique ne compte pas, tous les navigateurs ne l'ont pas
+  en allemand. Écrire la coupe dans `formulaire.ts` :
+  `libelle: "Doppel\u00ADverglasung"`. Elle ne se voit que si le mot est coupé.
+  `valeur`, qui est envoyée, ne change pas.
 - Refus 11 : caractères réels, entités décodées. Une page `noindex` n'est tenue
   qu'au maximum. La garde plus stricte d'un site reste.
 
@@ -501,7 +529,7 @@ Décision de Frédéric, 23.12.2026, pour les 29 sites : rien n'est promis au no
 l'entreprise qui fera les travaux. Elle marche seule, sur un site v2 ou non :
 
 ```
-node scripts/garde-promesses.mjs dist/public
+node scripts/garde-promesses-commune.mjs dist/public
 ```
 
 | Refusé | Exemples |
@@ -512,6 +540,7 @@ node scripts/garde-promesses.mjs dist/public
 | assurance de l'entreprise | « Attestation d'assurance sur demande », « Versicherte Fachbetriebe » |
 | disponibilité immédiate | « disponible maintenant », « jetzt erreichbar », « 24h/24 », horaires de minuit à minuit dans les données structurées |
 | délai d'arrivée | « Sur place en 30 minutes », « Innert 60 Minuten bei Ihnen » |
+| délai de réponse ou de rappel | « Rappel sous 24 h », « Antwort innert 24 Stunden » ; le délai d'une commune ou d'une assurance est permis |
 
 - **Accepté** : le conseil au client (« Demandez... », « Fragen Sie... », « ...
   erfragen »), une question, une négation, ce que le site fait lui-même (« vous
@@ -525,9 +554,13 @@ node scripts/garde-promesses.mjs dist/public
   63 chez toiture. Presque toutes disent ce qui « steht in der Offerte », ou un geste
   de chantier. Un site garde donc la sienne à côté s'il veut les refuser.
 - Elle lit le HTML servi : texte, titres, descriptions, images et boutons, données
-  structurées. **Pas** ce que JavaScript ajoute après. Ni les pages légales.
+  structurées. Pas les pages légales.
+- Ce que JavaScript ajoute après : `--scripts` lit les fichiers construits et cherche
+  la disponibilité et les délais, **en avis**. À vérifier à l'écran.
 - `--sans /staedte/` laisse de côté une famille pas encore réécrite ; la sortie le
   rappelle à chaque build.
+- Le fichier s'appelle `garde-promesses-commune.mjs` dans le site : quatre sites ont
+  déjà leur `garde-promesses.mjs`.
 - Exceptions du site, `scripts/promesses-exceptions.json`, la phrase entière et sa
   raison : `[{ "phrase": "...", "page": "/adresse/", "raison": "..." }]`. Sans
   raison, la garde s'arrête. Une exception qui ne sert plus donne un avis.
@@ -561,5 +594,9 @@ plus simple est de relancer `poser-v2.mjs` : il ne remplace que ces fichiers.
 | 23.12.2026 | refus 3 : liste des pages fusionnées, table `fusions` de `scripts/redirections-declarees.json` (§ 9). Un site sans page fusionnée n'a rien à écrire | `scripts/garde-socle-v2.mjs`, `scripts/garde-liens.mjs`, `scripts/socle-manifeste.json` |
 | 23.12.2026 | refus 8 : isolation entre dans `CLES_SITES` (§ 5) | `scripts/garde-socle-v2.mjs`, `scripts/socle-manifeste.json` ; seulement isolation |
 | 23.12.2026 | avis sur les redirections en double saut (§ 9) | les deux mêmes fichiers |
-| 23.12.2026 | garde des promesses, français et allemand (§ 14). Elle ne tourne qu'une fois ajoutée au build du site | `scripts/garde-promesses.mjs` (nouveau), `scripts/socle-manifeste.json` |
+| 23.12.2026 | garde des promesses, français et allemand (§ 14). Elle ne tourne qu'une fois ajoutée au build du site | `scripts/garde-promesses-commune.mjs` (nouveau), `scripts/socle-manifeste.json` |
 | 23.12.2026 | refus 8 : daemmung, toiture et dachdecker entrent dans `CLES_SITES` : les douze premiers sites y sont | `scripts/garde-socle-v2.mjs`, `scripts/socle-manifeste.json` |
+| 23.12.2026 | promesses : délai de réponse refusé, `--scripts` en avis, nom posé `garde-promesses-commune.mjs`, phrases d'épreuve hors du fichier posé (la garde des mots des sites allemands les lisait) | `scripts/garde-promesses-commune.mjs`, `scripts/socle-manifeste.json` ; retirer `scripts/garde-promesses.mjs` s'il vient du socle |
+| 23.12.2026 | refus 14, l'espace devant « ? ! : ; » selon la langue (§ 7 et 9) | `scripts/garde-socle-v2.mjs`, `scripts/garde-liens.mjs` ; `src/lib/fine.ts` et `src/lib/fine-jsx/` si le site les a |
+| 23.12.2026 | refus 15, un mot plus large que son bouton (§ 9) | les mêmes gardes ; écrire `\u00AD` dans `formulaire.ts` là où la garde le dit |
+| 23.12.2026 | contours des 26 cantons, un seul jeu (§ 7) | `src/components/socle/cantons.svg` ; « © swisstopo » dans les mentions légales du site qui s'en sert |

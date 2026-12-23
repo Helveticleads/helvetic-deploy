@@ -260,6 +260,7 @@ const RELEVE = `(async () => {
 })()`;
 
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".json": "application/json" };
+const POLICES = { ".woff2": "font/woff2", ".woff": "font/woff" };
 
 /**
  * Le dossier, servi sur 127.0.0.1 : le navigateur garde les scripts en memoire
@@ -270,7 +271,7 @@ async function servir(dossier, styles) {
     const chemin = decodeURIComponent(new URL(q.url, "http://x").pathname);
     let f = path.join(dossier, chemin);
     if (f.startsWith(dossier) && fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, "index.html");
-    const type = TYPES[path.extname(f)];
+    const type = TYPES[path.extname(f)] ?? (styles === "polices" ? POLICES[path.extname(f)] : undefined);
     if (!type || type === "image/svg+xml" || /^\/(?:api|_a)\//.test(chemin) || !f.startsWith(dossier) || !fs.existsSync(f)) return r.writeHead(404).end();
     r.writeHead(200, { "content-type": type, "cache-control": f.endsWith(".html") ? "no-store" : "max-age=3600" });
     if (type === "text/css" && !styles) return r.end();
@@ -280,7 +281,7 @@ async function servir(dossier, styles) {
   return serveur;
 }
 
-/** `lecture` : un autre releve des memes pages ({ espion, releve, recevoir, fuseau, styles }), voir controle-hydratation.mjs. */
+/** `lecture` : un autre releve des memes pages ({ espion, releve, recevoir, fuseau, styles, largeur }), voir controle-hydratation.mjs. */
 export async function controlerJs(dossier, pages, jugement, domaine, { onglets = 6, chrome = trouverChrome(), lecture = null } = {}) {
   if (!chrome) throw new Error("aucun Chrome ni Chromium : en installer un, ou le nommer par la variable CHROME");
   if (typeof WebSocket === "undefined") throw new Error("Node 22 ou plus est necessaire (WebSocket)");
@@ -342,6 +343,7 @@ export async function controlerJs(dossier, pages, jugement, domaine, { onglets =
       });
       await ici("Page.enable");
       if (lecture?.fuseau) await ici("Emulation.setTimezoneOverride", { timezoneId: lecture.fuseau });
+      if (lecture?.largeur) await ici("Emulation.setDeviceMetricsOverride", { width: lecture.largeur, height: 800, deviceScaleFactor: 2, mobile: true });
       if (!lecture) await ici("Fetch.enable", { patterns: [{ urlPattern: "*" }] });
       await ici("Page.addScriptToEvaluateOnNewDocument", { source: lecture?.espion ?? ESPION });
       for (let p = file.shift(); p; p = file.shift()) {

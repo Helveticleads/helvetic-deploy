@@ -1,8 +1,7 @@
 #!/usr/bin/env node
 /**
- * PREUVES de la garde des promesses : pour chaque regle et chaque langue, des
- * phrases refusees (l'exemple de chaque motif, dans garde-promesses.mjs) et des
- * phrases acceptees ; puis les endroits lus, les exceptions et les options.
+ * PREUVES de la garde des promesses : pour chaque regle et chaque langue, une
+ * phrase refusee par motif, et des phrases acceptees ; puis les endroits lus, les exceptions et les options.
  *
  *   node ops/garde-socle-v2/preuve-promesses.mjs
  */
@@ -21,8 +20,70 @@ const dire = (ok, nom, detail = "") => {
   console.log(`${ok ? "OK  " : "RATE"} ${nom}${detail ? ` : ${detail}` : ""}`);
 };
 
-/* 1. Chaque motif refuse son exemple. */
-for (const r of REGLES) dire(promesses(r.exemple, r.langue).some((x) => x.regle === r.regle), `rouge ${r.langue} ${r.regle}`, r.exemple);
+/* 1. Chaque motif refuse sa phrase : le motif de rang n, la phrase de rang n. */
+const REFUSEES = [
+  "Le prix est annoncé avant le déplacement.",
+  "Prix convenu avant l'intervention",
+  "Devis écrit avant travaux",
+  "L'artisan vous communique son tarif avant de se déplacer.",
+  "Vous connaissez le prix avant de vous engager.",
+  "Preis vor dem Einsatz",
+  "Zuschläge werden vorab mitgeteilt.",
+  "Die Fachperson nennt den Preis vor der Anfahrt.",
+  "Der Fachbetrieb nennt Ihnen vorab den Preis.",
+  "Sie erhalten eine Offerte vor Beginn der Arbeiten.",
+  "Vor der Arbeit erhalten Sie vorab eine Offerte.",
+  "Zuschläge nennt der Fachbetrieb vor Beginn.",
+  "Er wird immer vor dem Einsatz kommuniziert.",
+  "Vor Beginn jeder Arbeit erhalten Kunden einen Kostenvoranschlag.",
+  "Un contrôle est fait à la fin.",
+  "L'artisan teste l'installation avant de partir.",
+  "Chantier laissé propre",
+  "Zum Schluss wird alles geprüft.",
+  "Reparatur mit Schlusskontrolle",
+  "Der Fachbetrieb prüft alles am Schluss.",
+  "Tous les travaux sont garantis.",
+  "L'entreprise garantit une pose étanche.",
+  "Réparation avec garantie",
+  "Alle Arbeiten sind garantiert.",
+  "Wir garantieren eine dichte Montage.",
+  "Reparatur mit Garantie",
+  "Attestation d'assurance sur demande",
+  "Assurance RC vérifiée",
+  "Des artisans qualifiés et assurés",
+  "Versicherungsnachweis auf Anfrage",
+  "Auf Wunsch erhalten Sie den Versicherungsnachweis.",
+  "Versicherte Fachbetriebe",
+  "Un serrurier disponible maintenant",
+  "Dépannage immédiat",
+  "Dépannage 24h/24",
+  "Elektriker jetzt verfügbar",
+  "Wir kommen sofort.",
+  "Notdienst rund um die Uhr",
+  "Sur place en 30 minutes",
+  "Intervention dans l'heure",
+  "Der Glaser ist vor Ort in 30 Minuten.",
+  "Innert 60 Minuten bei Ihnen",
+  "Rappel sous 24 h",
+  "Réponse dans l'heure",
+  "Antwort innert 24 Stunden",
+  "Innert 24 Stunden rufen wir Sie zurück.",
+  "Un rapport vous est remis.",
+  "Vous recevez un compte rendu.",
+  "Le professionnel fournit une facture détaillée.",
+  "Der Fachbetrieb dokumentiert Einsatzzeit und Material.",
+  "Auf Wunsch erhalten Sie einen Einsatzbericht.",
+  "Le contrôle final",
+  "Die Schlusskontrolle",
+  "Un interlocuteur unique",
+  "Ein Ansprechpartner",
+  "Un prix sans surprise",
+  "Transparente Preise",
+];
+dire(REFUSEES.length === REGLES.length, "une phrase refusee par motif", `${REFUSEES.length} et ${REGLES.length}`);
+REGLES.forEach((r, i) => {
+  dire(new RegExp(r.motif.source, "iu").test(REFUSEES[i] ?? "") && promesses(REFUSEES[i], r.langue).some((x) => x.regle === r.regle), `rouge ${r.langue} ${r.regle}`, REFUSEES[i]);
+});
 
 /* 2. Ce qui est juste, regle par regle. */
 const ACCEPTES = {
@@ -44,11 +105,15 @@ const ACCEPTES = {
   },
   disponibilite: {
     fr: ["Le formulaire est ouvert à toute heure.", "Demandez si l'entreprise intervient 24h/24.", "Tox Info Suisse répond au 145, 24h/24.", "Aucun service 24h/24 n'est promis.", "Coupez immédiatement l'arrivée d'eau."],
-    de: ["Das Formular ist jederzeit verfügbar.", "Fragen Sie, ob der Betrieb rund um die Uhr arbeitet.", "Tox Info Suisse, Telefon 145, rund um die Uhr.", "Drehen Sie sofort den Haupthahn zu.", "Rufen Sie sofort die Nummer 118 an.", "Sinnvolle Soforthilfe bei verstopftem Abfluss", "Kein Notdienst rund um die Uhr."],
+    de: ["Das Formular ist jederzeit verfügbar.", "Fragen Sie, ob der Betrieb rund um die Uhr arbeitet.", "Tox Info Suisse, Telefon 145, rund um die Uhr.", "Drehen Sie sofort den Haupthahn zu.", "schluesseldienst-24-7", "Weiter zu /anliegen/schluesseldienst-24-7/", "Rufen Sie sofort die Nummer 118 an.", "Sinnvolle Soforthilfe bei verstopftem Abfluss", "Kein Notdienst rund um die Uhr."],
   },
   arrivee: {
     fr: ["Demandez en combien de temps il peut être sur place.", "La date se fixe avec vous.", "Laissez agir 30 minutes.", "Un professionnel vous rappelle."],
     de: ["Fragen Sie, wann jemand vor Ort sein kann.", "Lassen Sie das Mittel 30 Minuten einwirken.", "Der Termin wird mit Ihnen vereinbart."],
+  },
+  reponse: {
+    fr: ["Un professionnel de votre région vous rappelle.", "Demandez sous combien de jours vous recevrez le devis.", "La commune donne sa réponse sous 30 jours.", "Réponse pendant les heures de bureau, du lundi au vendredi.", "Ce devis reste valable 30 jours."],
+    de: ["Eine Fachperson aus Ihrer Region ruft Sie zurück.", "Fragen Sie, ob Sie innert 5 Tagen eine Antwort erhalten.", "Die Gemeinde antwortet innert 30 Tagen.", "Rückruf während der Bürozeiten, Montag bis Freitag.", "Die Offerte gilt 30 Tage."],
   },
   "document, etape, interlocuteur, transparence": {
     fr: ["Demandez un rapport écrit.", "Une attestation ne s'établit jamais sans passage."],
@@ -117,6 +182,15 @@ dire(lancer([trois]).status === 1 && /« raison » manque/.test(lancer([trois]).
 fs.rmSync(fex);
 dire(/villes\/ laissees de cote/.test(lancer([trois, "--sans", "/villes/"]).stdout), "avis  --sans est rappele dans la sortie");
 dire(lancer([path.join(tmp, "scripts")]).status === 1, "rouge dossier sans page");
+
+/* 5. Le JavaScript construit : des avis seulement. */
+const js = site({ "/": { lang: "de-CH", corps: "<p>Gut.</p>" } });
+fs.mkdirSync(path.join(js, "assets"));
+fs.writeFileSync(path.join(js, "assets/app.js"), 'const a="Jetzt erreichbar, ",b=`Einsatz in ${n}, nach Absprache`,f="Antwort innert 24 Stunden",c="Preis vor dem Einsatz",d="Wir rufen Sie zur\\xFCck",e="24/24 h-6 w-6";');
+const s = controlerPromesses(js, { scripts: true });
+dire(s.refus.length === 0 && s.scripts.length === 2 && s.scripts.some((x) => x.regle === "disponibilite") && s.scripts.some((x) => x.regle === "reponse"), "avis  --scripts : disponibilite et delai dans le JavaScript, le prix non", s.scripts.map((x) => x.phrase).join(" | "));
+dire(controlerPromesses(js).scripts.length === 0, "vert  sans --scripts, le JavaScript n'est pas lu");
+dire(lancer([js, "--scripts"]).status === 0, "vert  --scripts n'arrete jamais le build");
 
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log(rates ? `\nPREUVE_PROMESSES_FAIL ${rates}` : `\nPREUVE_PROMESSES_OK ${REGLES.length} motifs, francais et allemand`);

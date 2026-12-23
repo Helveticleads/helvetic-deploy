@@ -5,7 +5,7 @@
  * Un site du parc recoit une demande et la fait suivre : il ne promet rien au nom
  * de l'entreprise qui fera les travaux. Prix annonce avant, controle a la fin,
  * travaux garantis, attestation d'assurance, disponibilite immediate, delai
- * d'arrivee : refuses. Le conseil au client (« Demandez le prix avant », « Fragen
+ * d'arrivee ou de reponse : refuses. Le conseil au client (« Demandez le prix avant », « Fragen
  * Sie nach ») et ce que le site fait lui-meme (« vous rappelle ») sont justes.
  *
  * Elle marche seule, sur n'importe quel dossier construit, socle v2 ou non :
@@ -15,6 +15,8 @@
  *                         document promis, controle final, interlocuteur unique, transparence
  *   --sans </staedte/>    laisse de cote une famille de pages pas encore reecrite,
  *                         repetable ; la sortie le rappelle
+ *   --scripts             lit aussi les fichiers JavaScript construits, pour la
+ *                         disponibilite et les delais ; en avis, jamais en refus
  *   --exceptions <f>      sinon `scripts/promesses-exceptions.json` du dossier courant
  *   --json <f>            ecrit le detail
  *
@@ -47,78 +49,88 @@ const DE = {
   wer: "(?:Fachbetrieb|Fachperson|Fachfirma|Betrieb|Handwerker|Monteur|Techniker|Glaser|Dachdecker|Installateur|Sanitär|Elektriker|Kaminfeger|Maler|Schlosser|Team)(?:s|e|es|en|er|ern|n|in|innen)?",
 };
 
-/* [regle, langue, motif, exemple refuse]. L'exemple est rejoue par preuve-promesses.mjs. */
+/*
+ * [regle, langue, motif]. La phrase refusee par chaque motif est dans
+ * preuve-promesses.mjs, au meme rang : ce fichier-ci se pose dans les sites, ou
+ * leurs gardes des mots le lisent.
+ */
 export const REGLES = [
   /* 1. Le prix annonce ou convenu avant le deplacement ou les travaux. */
-  ["prix", "fr", `\\b${FR.prix}\\b${ENTRE(40)}\\b(?:annonc|communiqu|confirm|valid|fix|présent|chiffr|donn|indiqu|précis|accept)ée?s?\\b${ENTRE(40)}\\b${FR.avant}`, "Le prix est annoncé avant le déplacement."],
-  ["prix", "fr", `\\b${FR.prix}\\b${ENTRE(40)}\\b(?:convenu|connu|établi|remis|défini|écrit)e?s?\\b${ENTRE(30)}\\b${FR.avant}`, "Prix convenu avant l'intervention"],
-  ["prix", "fr", `\\b(?:devis|prix|tarif)s?(?: (?:clair|écrit|détaillé|gratuit|ferme|fixe|précis|complet)s?){0,2} avant (?:les |tous |tout |toute |votre |le |l'|chaque )?${FR.travaux}\\b`, "Devis écrit avant travaux"],
-  ["prix", "fr", `\\b(?:annonce|communique|confirme|donne|indique|précise|fixe|chiffre|établit|remet|envoie|propose|présente)(?:nt|ons)?\\b${ENTRE(50)}\\b${FR.prix}\\b${ENTRE(50)}\\b${FR.avant}`, "L'artisan vous communique son tarif avant de se déplacer."],
-  ["prix", "fr", `\\bvous (?:connaissez|savez|recevez)\\b${ENTRE(40)}\\b${FR.prix}\\b${ENTRE(40)}\\b${FR.avant}`, "Vous connaissez le prix avant de vous engager."],
-  ["prix", "de", `\\b${DE.preis}\\b (?:immer |stets )?${DE.avant}`, "Preis vor dem Einsatz"],
-  ["prix", "de", `\\b${DE.preis}\\b${ENTRE(70)}\\b${DE.avant}${ENTRE(50)}\\b(?:genannt|mitgeteilt|kommuniziert|bestätigt|besprochen|ausgewiesen|vereinbart|festgelegt|bekannt|geklärt|angegeben|informiert)\\b`, "Zuschläge werden vorab mitgeteilt."],
-  ["prix", "de", `\\b(?:nennt|nennen|teilt|teilen|kommuniziert|kommunizieren|bestätigt|gibt|geben|erstellt|erstellen)\\b${ENTRE(60)}\\b${DE.preis}\\b${ENTRE(40)}\\b${DE.avant}`, "Die Fachperson nennt den Preis vor der Anfahrt."],
-  ["prix", "de", `\\b(?:nennt|nennen|teilt|teilen|kommuniziert|bestätigt)\\b${ENTRE(40)}\\b${DE.avant}${ENTRE(40)}\\b${DE.preis}\\b`, "Der Fachbetrieb nennt Ihnen vorab den Preis."],
-  ["prix", "de", `\\bSie (?:erhalten|bekommen|kennen|wissen)\\b${ENTRE(60)}\\b${DE.preis}\\b${ENTRE(40)}\\b${DE.avant}`, "Sie erhalten eine Offerte vor Beginn der Arbeiten."],
-  ["prix", "de", `\\b(?:Sie (?:erhalten|bekommen|kennen)|erhalten Sie)\\b${ENTRE(30)}\\b${DE.avant}${ENTRE(40)}\\b${DE.preis}\\b`, "Vor der Arbeit erhalten Sie vorab eine Offerte."],
+  ["prix", "fr", `\\b${FR.prix}\\b${ENTRE(40)}\\b(?:annonc|communiqu|confirm|valid|fix|présent|chiffr|donn|indiqu|précis|accept)ée?s?\\b${ENTRE(40)}\\b${FR.avant}`],
+  ["prix", "fr", `\\b${FR.prix}\\b${ENTRE(40)}\\b(?:convenu|connu|établi|remis|défini|écrit)e?s?\\b${ENTRE(30)}\\b${FR.avant}`],
+  ["prix", "fr", `\\b(?:devis|prix|tarif)s?(?: (?:clair|écrit|détaillé|gratuit|ferme|fixe|précis|complet)s?){0,2} avant (?:les |tous |tout |toute |votre |le |l'|chaque )?${FR.travaux}\\b`],
+  ["prix", "fr", `\\b(?:annonce|communique|confirme|donne|indique|précise|fixe|chiffre|établit|remet|envoie|propose|présente)(?:nt|ons)?\\b${ENTRE(50)}\\b${FR.prix}\\b${ENTRE(50)}\\b${FR.avant}`],
+  ["prix", "fr", `\\bvous (?:connaissez|savez|recevez)\\b${ENTRE(40)}\\b${FR.prix}\\b${ENTRE(40)}\\b${FR.avant}`],
+  ["prix", "de", `\\b${DE.preis}\\b (?:immer |stets )?${DE.avant}`],
+  ["prix", "de", `\\b${DE.preis}\\b${ENTRE(70)}\\b${DE.avant}${ENTRE(50)}\\b(?:genannt|mitgeteilt|kommuniziert|bestätigt|besprochen|ausgewiesen|vereinbart|festgelegt|bekannt|geklärt|angegeben|informiert)\\b`],
+  ["prix", "de", `\\b(?:nennt|nennen|teilt|teilen|kommuniziert|kommunizieren|bestätigt|gibt|geben|erstellt|erstellen)\\b${ENTRE(60)}\\b${DE.preis}\\b${ENTRE(40)}\\b${DE.avant}`],
+  ["prix", "de", `\\b(?:nennt|nennen|teilt|teilen|kommuniziert|bestätigt)\\b${ENTRE(40)}\\b${DE.avant}${ENTRE(40)}\\b${DE.preis}\\b`],
+  ["prix", "de", `\\bSie (?:erhalten|bekommen|kennen|wissen)\\b${ENTRE(60)}\\b${DE.preis}\\b${ENTRE(40)}\\b${DE.avant}`],
+  ["prix", "de", `\\b(?:Sie (?:erhalten|bekommen|kennen)|erhalten Sie)\\b${ENTRE(30)}\\b${DE.avant}${ENTRE(40)}\\b${DE.preis}\\b`],
 
-  ["prix", "de", `\\b${DE.preis}\\b${ENTRE(40)}\\b(?:nennt|nennen|kommuniziert|teilt|folgt)\\b${ENTRE(40)}\\b${DE.avant}`, "Zuschläge nennt der Fachbetrieb vor Beginn."],
-  ["prix", "de", `\\b(?:Er|Dieser|Diese|Das|Anfahrt|Leistungsumfang)\\b${ENTRE(50)}\\b${DE.avant}${ENTRE(40)}\\b(?:genannt|mitgeteilt|kommuniziert)\\b`, "Er wird immer vor dem Einsatz kommuniziert."],
-  ["prix", "de", `\\b${DE.avant}${ENTRE(50)}\\berhalten\\b${ENTRE(50)}\\b${DE.preis}\\b|\\b(?:vorab|vorher) in der Offerte\\b`, "Vor Beginn jeder Arbeit erhalten Kunden einen Kostenvoranschlag."],
+  ["prix", "de", `\\b${DE.preis}\\b${ENTRE(40)}\\b(?:nennt|nennen|kommuniziert|teilt|folgt)\\b${ENTRE(40)}\\b${DE.avant}`],
+  ["prix", "de", `\\b(?:Er|Dieser|Diese|Das|Anfahrt|Leistungsumfang)\\b${ENTRE(50)}\\b${DE.avant}${ENTRE(40)}\\b(?:genannt|mitgeteilt|kommuniziert)\\b`],
+  ["prix", "de", `\\b${DE.avant}${ENTRE(50)}\\berhalten\\b${ENTRE(50)}\\b${DE.preis}\\b|\\b(?:vorab|vorher) in der Offerte\\b`],
 
   /* 2. Le controle, l'essai ou le nettoyage a la fin. */
-  ["controle", "fr", `\\b(?:contrôle|test|essai|vérification|nettoyage)s?\\b${ENTRE(25)}\\b(?:à la fin|en fin (?:de|d')|systématique|avant (?:notre|son|le) départ)`, "Un contrôle est fait à la fin."],
-  ["controle", "fr", `\\b(?:contrôle|vérifie|teste|nettoie|ramasse|évacue)(?:nt|ons)?\\b${ENTRE(60)}\\b(?:avant de (?:partir|quitter|descendre|repartir)|à la fin|en fin (?:de|d'))`, "L'artisan teste l'installation avant de partir."],
-  ["controle", "fr", `\\bchantier (?:laissé |rendu )?(?:propre|nettoyé)\\b`, "Chantier laissé propre"],
-  ["controle", "de", `\\b(?:zum|am) Schluss (?:wird|werden|erfolgt)\\b${ENTRE(80)}(?:\\b(?:kontrolliert|geprüft|gereinigt|getestet)\\b|\\p{L}*[kK]ontrolle\\b)`, "Zum Schluss wird alles geprüft."],
-  ["controle", "de", `\\b(?:mit|samt)(?: \\p{L}+)? (?:Schluss|End|Abschluss)kontrolle\\b|\\b(?:inklusive|inkl\\.) \\p{L}*kontrolle\\b|\\bsauberer Abschluss\\b`, "Reparatur mit Schlusskontrolle"],
-  ["controle", "de", `\\b(?:prüft|kontrolliert|testet|reinigt)\\b${ENTRE(60)}\\b(?:am Schluss|zum Schluss|am Ende|vor der Abfahrt)\\b|\\bräumt\\b${ENTRE(40)}\\bauf\\b`, "Der Fachbetrieb prüft alles am Schluss."],
+  ["controle", "fr", `\\b(?:contrôle|test|essai|vérification|nettoyage)s?\\b${ENTRE(25)}\\b(?:à la fin|en fin (?:de|d')|systématique|avant (?:notre|son|le) départ)`],
+  ["controle", "fr", `\\b(?:contrôle|vérifie|teste|nettoie|ramasse|évacue)(?:nt|ons)?\\b${ENTRE(60)}\\b(?:avant de (?:partir|quitter|descendre|repartir)|à la fin|en fin (?:de|d'))`],
+  ["controle", "fr", `\\bchantier (?:laissé |rendu )?(?:propre|nettoyé)\\b`],
+  ["controle", "de", `\\b(?:zum|am) Schluss (?:wird|werden|erfolgt)\\b${ENTRE(80)}(?:\\b(?:kontrolliert|geprüft|gereinigt|getestet)\\b|\\p{L}*[kK]ontrolle\\b)`],
+  ["controle", "de", `\\b(?:mit|samt)(?: \\p{L}+)? (?:Schluss|End|Abschluss)kontrolle\\b|\\b(?:inklusive|inkl\\.) \\p{L}*kontrolle\\b|\\bsauberer Abschluss\\b`],
+  ["controle", "de", `\\b(?:prüft|kontrolliert|testet|reinigt)\\b${ENTRE(60)}\\b(?:am Schluss|zum Schluss|am Ende|vor der Abfahrt)\\b|\\bräumt\\b${ENTRE(40)}\\bauf\\b`],
 
   /* 3. Les travaux couverts ou garantis. */
-  ["garantie", "fr", `\\b(?:travaux|(?:travail|résultat|ouvrage)s?)(?: (?:sont|est|toujours|entièrement|soignés? et))* (?:couvert|garanti)s?\\b|\\b(?:prestation|intervention|réparation|pose|satisfaction|qualité)s?(?: (?:sont|est|toujours|entièrement|soignées? et))* (?:couverte|garantie)s?\\b`, "Tous les travaux sont garantis."],
-  ["garantie", "fr", `\\b(?:nous|${FR.qui}|il|elle)\\b(?: vous)? (?:garantit|garantissent|garantissons|s'engage|s'engagent)\\b`, "L'entreprise garantit une pose étanche."],
-  ["garantie", "fr", `\\b(?:avec garantie|garantie (?:incluse|comprise)|garantie sur (?:les travaux|nos|la pose|la réparation|le travail|la main))\\b`, "Réparation avec garantie"],
-  ["garantie", "de", `\\b(?:Arbeit(?:en)?|Reparatur|Montage|Einsatz|Ergebnis|Qualität|Ausführung)(?: (?:ist|sind|immer|vollständig))* (?:garantiert|gedeckt|abgedeckt|versichert)\\b|\\bgarantierte[rsn]? (?:Arbeit|Qualität|Ausführung|Reparatur|Ergebnis)`, "Alle Arbeiten sind garantiert."],
-  ["garantie", "de", `\\b(?:wir garantieren|(?:${DE.wer}) (?:garantiert|gewährt|bietet)${ENTRE(30)}(?:Garantie)?)\\b(?<=garantier(?:en|t)|Garantie)`, "Wir garantieren eine dichte Montage."],
-  ["garantie", "de", `\\b(?:mit|inklusive|inkl\\.) (?:voller )?Garantie\\b|\\bGarantie (?:inklusive|inbegriffen)\\b|\\bGarantie auf (?:die |alle |unsere )?(?:Arbeit|Montage|Reparatur|Ausführung)|\\bGeltende Garantien\\b`, "Reparatur mit Garantie"],
+  ["garantie", "fr", `\\b(?:travaux|(?:travail|résultat|ouvrage)s?)(?: (?:sont|est|toujours|entièrement|soignés? et))* (?:couvert|garanti)s?\\b|\\b(?:prestation|intervention|réparation|pose|satisfaction|qualité)s?(?: (?:sont|est|toujours|entièrement|soignées? et))* (?:couverte|garantie)s?\\b`],
+  ["garantie", "fr", `\\b(?:nous|${FR.qui}|il|elle)\\b(?: vous)? (?:garantit|garantissent|garantissons|s'engage|s'engagent)\\b`],
+  ["garantie", "fr", `\\b(?:avec garantie|garantie (?:incluse|comprise)|garantie sur (?:les travaux|nos|la pose|la réparation|le travail|la main))\\b`],
+  ["garantie", "de", `\\b(?:Arbeit(?:en)?|Reparatur|Montage|Einsatz|Ergebnis|Qualität|Ausführung)(?: (?:ist|sind|immer|vollständig))* (?:garantiert|gedeckt|abgedeckt|versichert)\\b|\\bgarantierte[rsn]? (?:Arbeit|Qualität|Ausführung|Reparatur|Ergebnis)`],
+  ["garantie", "de", `\\b(?:wir garantieren|(?:${DE.wer}) (?:garantiert|gewährt|bietet)${ENTRE(30)}(?:Garantie)?)\\b(?<=garantier(?:en|t)|Garantie)`],
+  ["garantie", "de", `\\b(?:mit|inklusive|inkl\\.) (?:voller )?Garantie\\b|\\bGarantie (?:inklusive|inbegriffen)\\b|\\bGarantie auf (?:die |alle |unsere )?(?:Arbeit|Montage|Reparatur|Ausführung)|\\bGeltende Garantien\\b`],
 
   /* 4. L'assurance de l'entreprise, prouvee ou annoncee. */
-  ["assurance", "fr", `\\battestations?\\b${ENTRE(40)}\\bassurance\\b${ENTRE(40)}\\b(?:sur (?:simple )?demande|disponible|fournie?|remise?|à disposition|présentée?)`, "Attestation d'assurance sur demande"],
-  ["assurance", "fr", `\\b(?:assurance|RC)\\b${ENTRE(30)}\\b(?:sur (?:simple )?demande|attestée|prouvée|vérifiée)\\b`, "Assurance RC vérifiée"],
-  ["assurance", "fr", `\\b${FR.qui}\\b(?: \\p{L}+){0,3} (?:assuré|couvert)e?s?\\b(?! par)|\\bassurée?s? en (?:RC|responsabilité)`, "Des artisans qualifiés et assurés"],
-  ["assurance", "de", `\\b(?:Versicherungs(?:nachweis|bestätigung|bescheinigung)|Nachweis der (?:Haftpflicht|Versicherung)\\p{L}*)\\b${ENTRE(50)}\\b(?:auf (?:Wunsch|Anfrage|Verlangen)|verfügbar|vorgelegt|erhältlich|liegt vor)\\b`, "Versicherungsnachweis auf Anfrage"],
-  ["assurance", "de", `\\bauf (?:Wunsch|Anfrage)\\b${ENTRE(50)}\\bVersicherungs(?:nachweis|bestätigung)`, "Auf Wunsch erhalten Sie den Versicherungsnachweis."],
-  ["assurance", "de", `\\bversicherte[rnms]? ${DE.wer}|\\b${DE.wer}\\b(?: \\p{L}+){0,3} (?:haftpflicht)?versichert\\b`, "Versicherte Fachbetriebe"],
+  ["assurance", "fr", `\\battestations?\\b${ENTRE(40)}\\bassurance\\b${ENTRE(40)}\\b(?:sur (?:simple )?demande|disponible|fournie?|remise?|à disposition|présentée?)`],
+  ["assurance", "fr", `\\b(?:assurance|RC)\\b${ENTRE(30)}\\b(?:sur (?:simple )?demande|attestée|prouvée|vérifiée)\\b`],
+  ["assurance", "fr", `\\b${FR.qui}\\b(?: \\p{L}+){0,3} (?:assuré|couvert)e?s?\\b(?! par)|\\bassurée?s? en (?:RC|responsabilité)`],
+  ["assurance", "de", `\\b(?:Versicherungs(?:nachweis|bestätigung|bescheinigung)|Nachweis der (?:Haftpflicht|Versicherung)\\p{L}*)\\b${ENTRE(50)}\\b(?:auf (?:Wunsch|Anfrage|Verlangen)|verfügbar|vorgelegt|erhältlich|liegt vor)\\b`],
+  ["assurance", "de", `\\bauf (?:Wunsch|Anfrage)\\b${ENTRE(50)}\\bVersicherungs(?:nachweis|bestätigung)`],
+  ["assurance", "de", `\\bversicherte[rnms]? ${DE.wer}|\\b${DE.wer}\\b(?: \\p{L}+){0,3} (?:haftpflicht)?versichert\\b`],
 
   /* 5. La disponibilite immediate. */
-  ["disponibilite", "fr", `\\b(?:disponible|joignable|ouvert|présent|à votre service|à votre disposition)s?\\b${ENTRE(20)}\\b(?:maintenant|immédiatement|tout de suite|en permanence|à toute heure|jour et nuit|en tout temps|de suite)\\b`, "Un serrurier disponible maintenant"],
-  ["disponibilite", "fr", `\\b(?:disponibilité|intervention|dépannage|déplacement|service|aide|prise en charge)s? (?:immédiate?s?|instantanée?s?|jour et nuit|à toute heure)\\b`, "Dépannage immédiat"],
-  ["disponibilite", "fr", `\\b24 ?h?(?:eures)? ?(?:/|sur|-) ?(?:24|7)\\b|\\b7 ?(?:j(?:ours)?)? ?(?:/|sur) ?7\\b`, "Dépannage 24h/24"],
-  ["disponibilite", "de", `\\b(?:jetzt|sofort|jederzeit|immer|durchgehend|ständig|rund um die Uhr)(?: für Sie)? (?:verfügbar|erreichbar|da|einsatzbereit|im Einsatz|vor Ort|bei Ihnen|für Sie da)\\b`, "Elektriker jetzt verfügbar"],
-  ["disponibilite", "de", `\\bSofort-?(?:einsatz|dienst|service)\\b|\\bsofortige[rsn]? (?:Hilfe|Einsatz|Verfügbarkeit|Reparatur|Anfahrt)\\b|\\b(?:kommt|kommen|hilft|helfen|rückt|rücken|starten|sind|ist)\\b(?: wir| Ihnen| zu Ihnen)? sofort\\b(?! (?:zu|nötig|sichtbar|not))`, "Wir kommen sofort."],
-  ["disponibilite", "de", `\\b24 ?(?:h|Std\\.?|Stunden)? ?(?:/|-) ?(?:24|7)\\b|\\b24[- ]?(?:h|Stunden)[- ]?(?:Service|Notdienst|Dienst|Hilfe|Notruf|Pikett\\p{L}*)\\b|\\b24 Stunden (?:erreichbar|verfügbar|am Tag)|\\brund um die Uhr\\b|\\b7 Tage die Woche\\b`, "Notdienst rund um die Uhr"],
+  ["disponibilite", "fr", `\\b(?:disponible|joignable|ouvert|présent|à votre service|à votre disposition)s?\\b${ENTRE(20)}\\b(?:maintenant|immédiatement|tout de suite|en permanence|à toute heure|jour et nuit|en tout temps|de suite)\\b`],
+  ["disponibilite", "fr", `\\b(?:disponibilité|intervention|dépannage|déplacement|service|aide|prise en charge)s? (?:immédiate?s?|instantanée?s?|jour et nuit|à toute heure)\\b`],
+  ["disponibilite", "fr", `\\b24 ?h?(?:eures)? ?(?:/|sur|-) ?(?:24|7)\\b|\\b7 ?(?:j(?:ours)?)? ?(?:/|sur) ?7\\b`],
+  ["disponibilite", "de", `\\b(?:jetzt|sofort|jederzeit|immer|durchgehend|ständig|rund um die Uhr)(?: für Sie)? (?:verfügbar|erreichbar|da|einsatzbereit|im Einsatz|vor Ort|bei Ihnen|für Sie da)\\b`],
+  ["disponibilite", "de", `\\bSofort-?(?:einsatz|dienst|service)\\b|\\bsofortige[rsn]? (?:Hilfe|Einsatz|Verfügbarkeit|Anfahrt)\\b|\\b(?:kommt|kommen|hilft|helfen|rückt|rücken|starten|sind|ist)\\b(?: wir| Ihnen| zu Ihnen)? sofort\\b(?! (?:zu|nötig|sichtbar|not))`],
+  ["disponibilite", "de", `\\b24 ?(?:h|Std\\.?|Stunden)? ?(?:/|-) ?(?:24|7)\\b|\\b24[- ]?(?:h|Stunden)[- ]?(?:Service|Notdienst|Dienst|Hilfe|Notruf|Pikett\\p{L}*)\\b|\\b24 Stunden (?:erreichbar|verfügbar|am Tag)|\\brund um die Uhr\\b|\\b7 Tage die Woche\\b`],
 
   /* 6. Le delai d'arrivee. */
-  ["arrivee", "fr", `\\b(?:arriv\\p{L}+|sur place|chez vous|intervien\\p{L}+|intervention|déplace\\p{L}*|dépannage|se rend\\p{L}*)\\b${ENTRE(30)}\\b(?:en|sous|dans les|d'ici) (?:moins de |environ )?(?:\\d+|une|deux|trente|quelques|vingt|quarante) ?(?:min\\p{L}*|h|heures?)\\b`, "Sur place en 30 minutes"],
-  ["arrivee", "fr", `\\b(?:arriv\\p{L}+|sur place|chez vous|intervien\\p{L}+|intervention|dépannage)\\b${ENTRE(30)}\\b(?:dans l'heure|le jour même|dans la journée|dans les plus brefs délais)\\b|\\bdélai d'(?:arrivée|intervention)\\b${ENTRE(15)}\\d`, "Intervention dans l'heure"],
-  ["arrivee", "de", `\\b(?:vor Ort|bei Ihnen|Ankunft|Anfahrt|Einsatz|kommt|kommen|eintreff\\p{L}+|trifft)\\b${ENTRE(30)}\\b(?:in|innert|innerhalb(?: von)?|binnen)(?: rund| etwa| ca\\.| weniger als)? (?:\\d+|einer?|zwei|dreissig|wenigen) ?(?:Min\\p{L}*|Std\\p{L}*|Stunden?)\\b`, "Der Glaser ist vor Ort in 30 Minuten."],
-  ["arrivee", "de", `\\b(?:in|innert|innerhalb(?: von)?|binnen)(?: rund| etwa| ca\\.| weniger als)? (?:\\d+|einer?|zwei|dreissig|wenigen) ?(?:Min\\p{L}*|Std\\p{L}*|Stunden?)\\b${ENTRE(20)}\\b(?:vor Ort|bei Ihnen|da)\\b|\\b(?:vor Ort|bei Ihnen|Einsatz|Reparatur) (?:noch )?am (?:selben|gleichen) Tag\\b`, "Innert 60 Minuten bei Ihnen"],
+  ["arrivee", "fr", `\\b(?:arriv\\p{L}+|sur place|chez vous|intervien\\p{L}+|intervention|déplace\\p{L}*|dépannage|se rend\\p{L}*)\\b${ENTRE(30)}\\b(?:en|sous|dans les|d'ici) (?:moins de |environ )?(?:\\d+|une|deux|trente|quelques|vingt|quarante) ?(?:min\\p{L}*|h|heures?)\\b`],
+  ["arrivee", "fr", `\\b(?:arriv\\p{L}+|sur place|chez vous|intervien\\p{L}+|intervention|dépannage)\\b${ENTRE(30)}\\b(?:dans l'heure|le jour même|dans la journée|dans les plus brefs délais)\\b|\\bdélai d'(?:arrivée|intervention)\\b${ENTRE(15)}\\d`],
+  ["arrivee", "de", `\\b(?:vor Ort|bei Ihnen|Ankunft|Anfahrt|Einsatz|kommt|kommen|eintreff\\p{L}+|trifft)\\b${ENTRE(30)}\\b(?:in|innert|innerhalb(?: von)?|binnen)(?: rund| etwa| ca\\.| weniger als)? (?:\\d+|einer?|zwei|dreissig|wenigen) ?(?:Min\\p{L}*|Std\\p{L}*|Stunden?)\\b`],
+  ["arrivee", "de", `\\b(?:in|innert|innerhalb(?: von)?|binnen)(?: rund| etwa| ca\\.| weniger als)? (?:\\d+|einer?|zwei|dreissig|wenigen) ?(?:Min\\p{L}*|Std\\p{L}*|Stunden?)\\b${ENTRE(20)}\\b(?:vor Ort|bei Ihnen|da)\\b|\\b(?:vor Ort|bei Ihnen|Einsatz|Reparatur) (?:noch )?am (?:selben|gleichen) Tag\\b`],
+
+  /* 7. Le delai de reponse ou de rappel. */
+  ["reponse", "fr", `\\b(?:rappel\\p{L}*|réponse|répond\\p{L}*|recontact\\p{L}*|contacté?e?s?|revenons|revient|devis|offre)\\b${ENTRE(35)}\\b(?:sous|en|dans les|d'ici|en moins de) (?:moins de |environ )?(?:\\d+|une|deux|quelques|vingt-quatre|quarante-huit) ?(?:min\\p{L}*|h|heures?|jours?|j)\\b`],
+  ["reponse", "fr", `\\b(?:rappel\\p{L}*|réponse|répond\\p{L}*|recontact\\p{L}*)\\b${ENTRE(35)}\\b(?:dans l'heure|le jour même|dans la journée|dans les plus brefs délais|immédiate?(?:ment)?|tout de suite)\\b`],
+  ["reponse", "de", `\\b(?:Antwort\\p{L}*|antworte\\p{L}*|Rückruf|Rückmeldung|melde\\p{L}*|ruft|rufen|Offerte|zurück)\\b${ENTRE(35)}\\b(?:in|innert|innerhalb(?: von)?|binnen)(?: rund| etwa| ca\\.| weniger als)? (?:\\d+|einer?s?|zwei|wenigen|vierundzwanzig) ?(?:Min\\p{L}*|Std\\p{L}*|h|Stunden?|(?:Werk|Arbeits)?[tT]age?n?s?)\\b`],
+  ["reponse", "de", `\\b(?:in|innert|innerhalb(?: von)?|binnen)(?: weniger als)? (?:\\d+|einer?s?|zwei|wenigen) ?(?:Min\\p{L}*|Std\\p{L}*|h|Stunden?|(?:Werk|Arbeits)?[tT]age?n?s?)\\b${ENTRE(35)}\\b(?:Antwort|Rückruf|Rückmeldung|zurück|antworte\\p{L}*)\\b|\\b(?:Antwort|Rückruf|Rückmeldung) (?:noch )?am (?:selben|gleichen) Tag\\b|\\bsofortige[rsn]? (?:Antwort|Rückruf|Rückmeldung)\\b`],
 
   /* « Soforthilfe » reste permis : c'est le nom des premiers gestes dans les guides. */
 
-  /* 7. Un avis, ou un refus avec --tout : ce que les gardes des sites tenaient en plus. */
-  ["document", "fr", `\\b(?:rapport|compte[- ]rendu|certificat|photos?)s?\\b${ENTRE(25)}\\b(?:vous (?:est|sont) (?:remis|envoyé)|remise?s? (?:après|à la fin|en fin|sur place)|fournie?s? (?:après|à la fin))`, "Un rapport vous est remis."],
-  ["document", "fr", `\\bvous (?:recevez|remet|envoie|fournit|transmet)\\b${ENTRE(40)}\\b(?:devis|offre écrite|compte rendu|photos?|facture|rapport)`, "Vous recevez un compte rendu."],
-  ["document", "fr", `\\b(?:établit|fournit)\\b${ENTRE(30)}\\b(?:devis|facture|diagnostic|rapport)\\b|\\bannoncée?s? au devis\\b`, "Le professionnel fournit une facture détaillée."],
-  ["document", "de", `\\b${DE.wer} dokumentiert\\b|\\berhalten auf Wunsch\\b${ENTRE(40)}\\bRapport\\p{L}*`, "Der Fachbetrieb dokumentiert Einsatzzeit und Material."],
-  ["document", "de", `\\b(?:Sie (?:erhalten|bekommen)|erhalten Sie|stellt|erstellt|liefert|übergibt)\\b${ENTRE(60)}\\b(?:\\p{L}*[bB]ericht|Rapport\\p{L}*|\\p{L}*[pP]rotokoll|Offerte|Kostenvoranschlag|Rechnung)\\b`, "Auf Wunsch erhalten Sie einen Einsatzbericht."],
-  ["etape finale", "fr", "\\b(?:contrôle|test|essai|vérification|nettoyage)s? fina(?:l|ls|le|les|ux)\\b", "Le contrôle final"],
-  ["etape finale", "de", "\\b(?:Schluss|End|Abschluss)kontrolle\\b", "Die Schlusskontrolle"],
-  ["interlocuteur", "fr", `\\b(?:interlocuteur|contact) (?:local |technique )?unique\\b`, "Un interlocuteur unique"],
-  ["interlocuteur", "de", `\\b(?:fester|festem|einem|ein) Ansprechpartner\\b|\\b(?:im|in einem) (?:gleichen|selben|einzigen) Einsatz\\b`, "Ein Ansprechpartner"],
-  ["transparence", "fr", `\\bsans (?:mauvaise )?surprise\\b|\\bsans frais cachés\\b|\\bprix (?:transparent|garanti)s?\\b|\\btransparence (?:des prix|tarifaire)\\b`, "Un prix sans surprise"],
-  ["transparence", "de", `\\btransparente?[rsn]? (?:Offerte|Preis\\p{L}*|Kosten|Anfahrt\\p{L}*)|\\btransparent (?:im|vor|kommuniziert|aufgeführt|ausgewiesen)|\\bkeine versteckten\\b`, "Transparente Preise"],
-].map(([regle, langue, source, exemple]) => ({ regle, langue, motif: new RegExp(re(source).source, "giu"), exemple }));
+  /* 8. Un avis, ou un refus avec --tout : ce que les gardes des sites tenaient en plus. */
+  ["document", "fr", `\\b(?:rapport|compte[- ]rendu|certificat|photos?)s?\\b${ENTRE(25)}\\b(?:vous (?:est|sont) (?:remis|envoyé)|remise?s? (?:après|à la fin|en fin|sur place)|fournie?s? (?:après|à la fin))`],
+  ["document", "fr", `\\bvous (?:recevez|remet|envoie|fournit|transmet)\\b${ENTRE(40)}\\b(?:devis|offre écrite|compte rendu|photos?|facture|rapport)`],
+  ["document", "fr", `\\b(?:établit|fournit)\\b${ENTRE(30)}\\b(?:devis|facture|diagnostic|rapport)\\b|\\bannoncée?s? au devis\\b`],
+  ["document", "de", `\\b${DE.wer} dokumentiert\\b|\\berhalten auf Wunsch\\b${ENTRE(40)}\\bRapport\\p{L}*`],
+  ["document", "de", `\\b(?:Sie (?:erhalten|bekommen)|erhalten Sie|stellt|erstellt|liefert|übergibt)\\b${ENTRE(60)}\\b(?:\\p{L}*[bB]ericht|Rapport\\p{L}*|\\p{L}*[pP]rotokoll|Offerte|Kostenvoranschlag|Rechnung)\\b`],
+  ["etape finale", "fr", "\\b(?:contrôle|test|essai|vérification|nettoyage)s? fina(?:l|ls|le|les|ux)\\b"],
+  ["etape finale", "de", "\\b(?:Schluss|End|Abschluss)kontrolle\\b"],
+  ["interlocuteur", "fr", `\\b(?:interlocuteur|contact) (?:local |technique )?unique\\b`],
+  ["interlocuteur", "de", `\\b(?:fester|festem|einem|ein) Ansprechpartner\\b|\\b(?:im|in einem) (?:gleichen|selben|einzigen) Einsatz\\b`],
+  ["transparence", "fr", `\\bsans (?:mauvaise )?surprise\\b|\\bsans frais cachés\\b|\\bprix (?:transparent|garanti)s?\\b|\\btransparence (?:des prix|tarifaire)\\b`],
+  ["transparence", "de", `\\btransparente?[rsn]? (?:Offerte|Preis\\p{L}*|Kosten|Anfahrt\\p{L}*)|\\btransparent (?:im|vor|kommuniziert|aufgeführt|ausgewiesen)|\\bkeine versteckten\\b`],
+].map(([regle, langue, source]) => ({ regle, langue, motif: new RegExp(re(source).source, "giu") }));
 
 export const AVIS = new Set(["document", "etape finale", "interlocuteur", "transparence"]);
 
@@ -133,13 +145,15 @@ const NEGATION = re("\\b(?:ne|n'|pas|aucune?|jamais|sans|ni|kein\\p{L}*|nicht|ni
 /* Les numeros de secours officiels repondent vraiment jour et nuit. */
 const SECOURS = re("\\b(?:112|117|118|144|145|1414|1415)\\b|\\bTox Info\\b");
 
+/* Une administration ou une caisse a ses propres delais, fixes par la loi. */
+const AUTORITE = re("\\b(?:commune|canton|autorités?|administration|office|tribunal|assurances?|assureur|caisse|Gemeinde|Kanton|Behörden?|Amt|Gericht|\\p{L}*[vV]ersicherung|Verwaltung)\\b");
 /* Le formulaire est au site : il peut dire qu'il est ouvert a toute heure. */
 const AU_SITE = re("\\b(?:formulaire|en ligne|site|\\p{L}*formular|online)\\b");
 
 /** Les promesses d'une phrase : [{ regle, extrait }]. */
 export function promesses(phrase, langue) {
-  const p = phrase.replace(/[\u00a0\u202f\u2009]/g, " ").replace(/[’ʼ]/g, "'").replace(/\s+/g, " ").trim();
-  if (p.endsWith("?")) return [];
+  const p = phrase.replace(/[\u00a0\u202f\u2009]/g, " ").replace(/[’ʼ]/g, "'").replace(/(?:https?:\/|(?<=^|\s))\/[a-z][^\s]*/g, " ").replace(/\s+/g, " ").trim();
+  if (p.endsWith("?") || /^\S*[a-z0-9]-\S*$/.test(p)) return []; /* une question, ou le nom d'une adresse */
   const out = new Map();
   for (const { regle, langue: l, motif } of REGLES) {
     if ((langue && l !== langue) || out.has(regle)) continue;
@@ -147,6 +161,7 @@ export function promesses(phrase, langue) {
       const avant = p.slice(0, m.index);
       const apres = p.slice(m.index + m[0].length);
       if (regle === "disponibilite" && (SECOURS.test(p) || AU_SITE.test(avant.slice(-40)))) continue;
+      if (regle === "reponse" && AUTORITE.test(p)) continue;
       if (regle !== "transparence" && NEGATION.test(avant.split(/[,;:.!?]/).at(-1).slice(-40) + m[0])) continue;
       const conseils = [...avant.matchAll(new RegExp(CONSEIL[l].source, "giu"))];
       const dernier = conseils.at(-1);
@@ -231,14 +246,36 @@ export function lireExceptions(fichier) {
 
 const memePhrase = (t) => t.replace(/[\u00a0\u202f\u2009]/g, " ").replace(/[’ʼ]/g, "'").replace(/\s+/g, " ").trim();
 
+const GESTES = { n: "\n", t: " ", r: " " };
+/** Les chaines d'un fichier JavaScript construit, assez longues pour etre une phrase ; ni classes, ni traces d'icones. */
+export function chaines(code) {
+  return [...code.matchAll(/"((?:[^"\\\n]|\\.)*)"|'((?:[^'\\\n]|\\.)*)'|`((?:[^`\\]|\\.)*)`/g)]
+    .map((m) => m[1] ?? m[2] ?? m[3])
+    .filter((t) => t.length > 5 && t.length < 4000 && /\p{L}|\\/u.test(t) && !/(?:^|\s)[a-z:-]+-\d|^[Mm]-?[\d.]/.test(t))
+    .map((t) => t.replace(/\$\{[^}]*\}/g, " ").replace(/\\(?:u\{([0-9a-f]+)\}|u([0-9a-f]{4})|x([0-9a-f]{2})|(.))/gi, (_, a, b, c, d) => (d === undefined ? String.fromCodePoint(parseInt(a ?? b ?? c, 16)) : GESTES[d] ?? d)));
+}
+
+const PAR_SCRIPT = new Set(["disponibilite", "arrivee", "reponse"]);
+/** Disponibilite et delais ecrits dans le JavaScript, qui paraissent peut-etre apres l'affichage. */
+export function promessesDesScripts(dossier, langue) {
+  const out = new Map();
+  for (const f of fs.readdirSync(dossier, { recursive: true }).filter((x) => /\.m?js$/.test(x))) {
+    for (const t of new Set(chaines(fs.readFileSync(path.join(dossier, f), "utf8")).flatMap(lignes).flatMap(phrases))) {
+      for (const x of promesses(t, langue)) if (PAR_SCRIPT.has(x.regle) && !out.has(t)) out.set(t, { regle: x.regle, phrase: t, extrait: x.extrait, pages: [f.split(path.sep).join("/")], ou: ["script"] });
+    }
+  }
+  return [...out.values()];
+}
+
 /** Le controle d'un dossier construit. */
-export function controlerPromesses(dossier, { exceptions = [], sans = [], tout = false } = {}) {
+export function controlerPromesses(dossier, { exceptions = [], sans = [], tout = false, scripts = false } = {}) {
   const racine = path.resolve(dossier);
   const pages = fs.readdirSync(racine, { recursive: true }).filter((f) => f.endsWith(".html")).map((f) => f.split(path.sep).join("/")).sort();
   const trouvees = new Map();
   const jugees = new Map(); /* menu et pied reviennent sur chaque page : une phrase se juge une fois */
   const servies = new Set();
   let lues = 0;
+  const langues = new Set();
   for (const p of pages) {
     const adresse = `/${p.replace(/(^|\/)index\.html$/, "$1")}`;
     if (LEGALES.test(adresse) || sans.some((s) => adresse.startsWith(s))) continue;
@@ -246,6 +283,7 @@ export function controlerPromesses(dossier, { exceptions = [], sans = [], tout =
     const html = fs.readFileSync(path.join(racine, p), "utf8");
     const lang = html.match(/<html\b[^>]*\blang="([a-z]{2})/i)?.[1].toLowerCase();
     const langue = lang === "fr" || lang === "de" ? lang : null;
+    langues.add(langue);
     for (const { ou, phrase } of phrasesDePage(html)) {
       const id = `${langue}|${phrase}`;
       if (!jugees.has(id)) jugees.set(id, promesses(phrase, langue));
@@ -264,6 +302,9 @@ export function controlerPromesses(dossier, { exceptions = [], sans = [], tout =
     pages: lues,
     refus: toutes.filter((x) => tout || !AVIS.has(x.regle)),
     avis: toutes.filter((x) => !tout && AVIS.has(x.regle)),
+    scripts: scripts
+      ? promessesDesScripts(racine, langues.size === 1 ? [...langues][0] : null).filter((x) => !toutes.some((y) => memePhrase(y.phrase) === memePhrase(x.phrase)) && !exceptions.some((y) => memePhrase(y.phrase) === memePhrase(x.phrase)))
+      : [],
     inutiles: exceptions.filter((_, i) => !servies.has(i)),
   };
 }
@@ -279,10 +320,11 @@ function principal() {
     else if (args[i] === "--exceptions") fichier = args[(i += 1)];
     else if (args[i] === "--json") json = args[(i += 1)];
     else if (args[i] === "--tout") o.tout = true;
+    else if (args[i] === "--scripts") o.scripts = true;
     else if (!args[i].startsWith("--")) dossier = args[i];
     else throw new Error(`option inconnue : ${args[i]}`);
   }
-  if (!dossier || !fs.existsSync(dossier)) throw new Error("usage : node garde-promesses.mjs <dossier construit> [--tout] [--sans /famille/] [--exceptions f] [--json f]");
+  if (!dossier || !fs.existsSync(dossier)) throw new Error("usage : node garde-promesses.mjs <dossier construit> [--tout] [--scripts] [--sans /famille/] [--exceptions f] [--json f]");
   if (o.sans.some((s) => !/^\/.+/.test(s ?? ""))) throw new Error("--sans attend une famille de pages, par exemple /staedte/");
   fichier ??= fs.existsSync("scripts/promesses-exceptions.json") ? "scripts/promesses-exceptions.json" : null;
   if (fichier) o.exceptions = lireExceptions(fichier);
@@ -293,6 +335,8 @@ function principal() {
   for (const s of o.sans) console.log(`avis : pages ${s} laissees de cote`);
   for (const x of r.inutiles) console.log(`avis : exception qui ne sert plus, a retirer : « ${x.phrase.slice(0, 100)} »`);
   for (const x of r.avis.slice(0, 20)) console.log(`avis : ${dire(x)}`);
+  for (const x of r.scripts.slice(0, 20)) console.log(`avis : dans le JavaScript, a verifier a l'ecran : ${x.regle} « ${x.phrase.slice(0, 160)} » [${x.pages[0]}]`);
+  if (r.scripts.length > 20) console.log(`avis : (+${r.scripts.length - 20} dans le JavaScript, tout voir : --json)`);
   if (r.avis.length > 20) console.log(`avis : (+${r.avis.length - 20}, tout voir : --json)`);
   if (r.refus.length > 0) {
     console.error(`GARDE_PROMESSES_FAIL ${r.refus.length} phrase(s) promettent au nom de l'entreprise :`);

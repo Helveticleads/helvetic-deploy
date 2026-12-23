@@ -25,6 +25,7 @@ const V2 = [
   "src/components/socle/ChampVille.tsx",
   "src/components/socle/Formulaire.tsx",
   "src/components/socle/Lien.tsx",
+  "src/components/socle/cantons.svg",
   "src/components/socle/champs.ts",
   "src/components/socle/contrat.ts",
   "src/components/socle/formulaire.css",
@@ -32,12 +33,14 @@ const V2 = [
   "src/components/socle/socle-v2.css",
   "src/components/socle/textes.ts",
 ];
+/* Tenus identiques quand le site les a ; un site sans l'espace fine n'en a pas besoin. */
+const FACULTATIFS = ["src/lib/fine.ts", "src/lib/fine-jsx/jsx-runtime.ts", "src/lib/fine-jsx/jsx-dev-runtime.ts"];
 const GARDES = [
   ["verifier-v2.mjs", "garde-socle-v2.mjs"],
   ["garde-liens.mjs", "garde-liens.mjs"],
   ["garde-premier-rendu.mjs", "garde-premier-rendu.mjs"],
   ["lastmod.mjs", "lastmod.mjs"],
-  ["garde-promesses.mjs", "garde-promesses.mjs"],
+  ["garde-promesses.mjs", "garde-promesses-commune.mjs"],
 ];
 
 const fichiers = [
@@ -45,6 +48,7 @@ const fichiers = [
     .filter((f) => !V2.includes(f.chemin) && f.chemin !== "src/components/HeroForm.tsx")
     .map((f) => ({ source: path.posix.join("../batiment", f.source), chemin: f.chemin })),
   ...V2.map((chemin) => ({ source: chemin, chemin })),
+  ...FACULTATIFS.map((chemin) => ({ source: chemin, chemin, optionnel: true })),
   ...GARDES.map(([de, vers]) => ({ source: `../../ops/garde-socle-v2/${de}`, chemin: `scripts/${vers}` })),
 ].map((f) => ({ ...f, empreinte: empreinte(fs.readFileSync(path.join(socle, f.source), "utf8")) }));
 

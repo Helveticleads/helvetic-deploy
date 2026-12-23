@@ -85,6 +85,11 @@
       "empreinte": "c14a087d6eb962559861985d2f2d5060dd9a818a88dd7f15b336e5531373737c"
     },
     {
+      "source": "src/components/socle/cantons.svg",
+      "chemin": "src/components/socle/cantons.svg",
+      "empreinte": "4700823c6047d9ec343dcdf32a154bc19c2fc08634ffd586b34f310d65aa99ad"
+    },
+    {
       "source": "src/components/socle/champs.ts",
       "chemin": "src/components/socle/champs.ts",
       "empreinte": "b1a74f0f85120813dd9cf02d45d538e481b791b7b53baf0585138e87dd725cc4"
@@ -115,14 +120,32 @@
       "empreinte": "95ea0fab498591ddb6cea3c59880d3dbe0d99fa89a62c7def3ce08b3a5f2a127"
     },
     {
+      "source": "src/lib/fine.ts",
+      "chemin": "src/lib/fine.ts",
+      "optionnel": true,
+      "empreinte": "3632bc710c1ab778765f583c431024f9acedb81d524f3657bd8e0c2df6493f93"
+    },
+    {
+      "source": "src/lib/fine-jsx/jsx-runtime.ts",
+      "chemin": "src/lib/fine-jsx/jsx-runtime.ts",
+      "optionnel": true,
+      "empreinte": "0be54425de9769a1c8c32b154c1dbc13c31387990d75e93a566cbeb9880e57cb"
+    },
+    {
+      "source": "src/lib/fine-jsx/jsx-dev-runtime.ts",
+      "chemin": "src/lib/fine-jsx/jsx-dev-runtime.ts",
+      "optionnel": true,
+      "empreinte": "eceb9a6c9a4cc6992f2ad9c3d1e60400afe0f5924acd84d1188cd492d23795d2"
+    },
+    {
       "source": "../../ops/garde-socle-v2/verifier-v2.mjs",
       "chemin": "scripts/garde-socle-v2.mjs",
-      "empreinte": "51b5e1be9fa9710884e824ee03c4cd056c2ed6ecbe403efe925e89c7307c2294"
+      "empreinte": "0db0fa27485a7007d792821352e7c55792d26cc614a6ef56371e5f23e952bf34"
     },
     {
       "source": "../../ops/garde-socle-v2/garde-liens.mjs",
       "chemin": "scripts/garde-liens.mjs",
-      "empreinte": "4de308a08dae9355fa2b9d97cff79e7e09e821e271340629712f2cdfea2050d1"
+      "empreinte": "b5c5394c73159e6b083fa0cceeb939b798a1b574d40547e3cfc531dafc1da913"
     },
     {
       "source": "../../ops/garde-socle-v2/garde-premier-rendu.mjs",
@@ -136,8 +159,8 @@
     },
     {
       "source": "../../ops/garde-socle-v2/garde-promesses.mjs",
-      "chemin": "scripts/garde-promesses.mjs",
-      "empreinte": "887356881907b8593c92b332dc609ca1a372d5e56ca5f5241964f5f10fb18127"
+      "chemin": "scripts/garde-promesses-commune.mjs",
+      "empreinte": "8371cc2e59cecb05c400d9c1fc5b953567d069f18d650d58118230b0cf749d4f"
     }
   ]
 }

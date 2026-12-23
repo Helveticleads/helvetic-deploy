@@ -39,6 +39,17 @@ if (!fs.existsSync(ici("scripts/socle-manifeste.json"))) doutes.push("scripts/so
 
 const manifeste = JSON.parse(lire(path.join(socle, "MANIFESTE.json")));
 const v1 = JSON.parse(lire(path.join(racine, "socle/batiment/MANIFESTE.json")));
+/*
+ * Versions connues, posees sans passer par cet outil : l'espace fine, la meme chez
+ * six sites romands (ramonage : une ligne de moins) ; la premiere garde des
+ * promesses, copiee a la main dans les sites.
+ */
+const AVANT_LE_SOCLE = {
+  "scripts/garde-promesses-commune.mjs": ["887356881907b8593c92b332dc609ca1a372d5e56ca5f5241964f5f10fb18127"],
+  "src/lib/fine.ts": ["3e61ee35c14a6c2c4e9a64a143d3c4b7100d543750f8d8b92aff1f794b03f58d", "ddf90f5984201eb172c3fb711f186ea7625213bdff53882cb300fc2bec0e31c2"],
+  "src/lib/fine-jsx/jsx-runtime.ts": ["b6ed537908f3f39fa1f2fa6450c23170cd6f70e50420f3b2bff0a6ece0f16897"],
+  "src/lib/fine-jsx/jsx-dev-runtime.ts": ["eceb9a6c9a4cc6992f2ad9c3d1e60400afe0f5924acd84d1188cd492d23795d2"],
+};
 const ecrire = [];
 const garder = [];
 
@@ -52,6 +63,7 @@ if (doutes.length === 0) {
     const source = lire(path.join(socle, f.source));
     const deLaV1 = f.source.startsWith("../batiment/") || f.source.endsWith("ops/garde-socle/verifier.mjs");
     if (!fs.existsSync(place)) {
+      if (f.optionnel) continue;
       if (deLaV1) doutes.push(`${f.chemin} : fichier du socle v1.6.7 absent`);
       else ecrire.push([f.chemin, source, "nouveau"]);
       continue;
@@ -59,7 +71,7 @@ if (doutes.length === 0) {
     const la = empreinte(lire(place));
     if (la === f.empreinte) continue;
     if (deLaV1) doutes.push(`${f.chemin} : ne correspond pas a la v1.6.7`);
-    else if (la === anciennes.get(f.chemin)) ecrire.push([f.chemin, source, dejaV2 ? "mis a jour" : "remplace celui de la v1.6.7"]);
+    else if (la === anciennes.get(f.chemin) || AVANT_LE_SOCLE[f.chemin]?.includes(la)) ecrire.push([f.chemin, source, dejaV2 ? "mis a jour" : "remplace celui de la v1.6.7"]);
     else doutes.push(`${f.chemin} : ce fichier existe et ne vient pas du socle, il n'est pas ecrase`);
   }
 
@@ -122,7 +134,7 @@ const gestes = [
   [!/lastmod\.mjs/.test(build), "package.json, build : ajouter `node ./scripts/lastmod.mjs dist/public --verifier --sitemap` apres socle-liens.mjs ; avant cela, `--ecrire` une premiere fois et commiter scripts/lastmod.json"],
   [!/garde-socle-v2\.mjs\s+--pages/.test(build), "package.json, build : ajouter `node ./scripts/garde-socle-v2.mjs --pages dist/public` en toute fin"],
   [jetonsManquants.length > 0, `src/styles/jetons.css : ajouter ${jetonsManquants.join(", ")} (modele et contraste : socle/batiment-v2/exemples/src/styles/jetons.css)`],
-  [!/garde-promesses\.mjs\s+dist/.test(build), "package.json, build : ajouter `node ./scripts/garde-promesses.mjs dist/public` apres le rendu des pages, une fois les textes relus (doc, § 14) ; --sans /villes/ pour une famille pas encore reecrite"],
+  [!/garde-promesses-commune\.mjs\s+dist/.test(build), "package.json, build : ajouter `node ./scripts/garde-promesses-commune.mjs dist/public` apres le rendu des pages, une fois les textes relus (doc, § 14) ; --sans /villes/ pour une famille pas encore reecrite"],
   [!existe("scripts/redirections-declarees.json"), "si le serveur redirige des adresses du site : les ecrire dans scripts/redirections-declarees.json, { \"/ancienne\": \"/cible/\" }"],
   [!existe("scripts/redirections-declarees.json") || !/"fusions"/.test(lire(ici("scripts/redirections-declarees.json"))), "si des pages fusionnees restent servies jusqu'a leur 301 : la table \"fusions\" du meme fichier, { \"fusions\": { \"/ancienne/\": \"/arrivee/\" } }, sinon refus 3"],
   [/\bcreateRoot\b/.test(existe("src/main.tsx") ? lire(ici("src/main.tsx")) : ""), "hydrateRoot, SEULEMENT si l'architecture le demande pour ce site : trois gestes ensemble dans main.tsx, entry-server.tsx et le composant de tete, puis `node ops/garde-socle-v2/controle-hydratation.mjs dist/public` (doc, § 13)"],
