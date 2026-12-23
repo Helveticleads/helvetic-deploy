@@ -267,6 +267,8 @@ for (const t of [
   "Eine Kerze ist zum Prüfen der Dichtung nicht geeignet.",
   "Une bougie oubliée près d'une fenêtre peut mettre le feu au rideau.",
   "Le professionnel vérifie la bougie d'allumage et le tirage du brûleur.",
+  "Vérification et test de la bougie d'allumage, puis du conduit.",
+  "La révision suit le trajet du granulé : réservoir, vis, creuset, bougie, ventilateurs, puis conduit.",
   "Lassen Sie Kerzen nie unbeaufsichtigt brennen.",
   /* Les textes actuels de glaserei. */
   "Bei Wind einen Streifen Seidenpapier langsam dem Rahmen entlangführen. Bewegt er sich, zieht es dort. Nehmen Sie dafür keine Kerze.",

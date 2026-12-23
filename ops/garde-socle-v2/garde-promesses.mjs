@@ -315,10 +315,10 @@ export function gestesGaz(textes) {
  * conduit. Une bande de papier fin, ou une lampe de poche, suffit.
  */
 const FLAMME = re("\\b(?:bougies?(?! (?:d'(?:allumage|ionisation)|de préchauffage))|chandelles?|briquets?|allumettes?|encens|flamme nue|papier enflammé|Kerzen?|Kerzenflamme|Teelicht\\p{L}*|Feuerzeuge?|Streich(?:holz|hölzer)|Zündh(?:olz|ölzer)|Räucherst\\p{L}+|offene Flamme|brennendes Papier)\\b");
-const ESSAI = re("\\b(?:pass(?:ez|er)|approch(?:ez|er)|promen(?:ez|er)|déplac(?:ez|er)|ten(?:ez|ir)|test(?:ez|er)?|vérifi(?:ez|er)|cherch(?:ez|er)|repér(?:ez|er)|détect(?:ez|er)|localis(?:ez|er)|vacill\\p{L}+|boug\\p{L}+|halten|\\p{L}*führen|bewegen|voir|compt(?:ez|er)|sehen|sieht|zählen|prüf\\p{L}*|test\\p{L}*|such\\p{L}+|find\\p{L}+|erkenn\\p{L}+|aufspüren|flacker\\p{L}*|zeig\\p{L}+|hilft)\\b");
+const ESSAI = re("\\b(?:pass(?:ez|er)|approch(?:ez|er)|promen(?:ez|er)|déplac(?:ez|er)|ten(?:ez|ir)|test(?:ez|er)?|vérifi(?:ez|er)|cherch(?:ez|er)|repér(?:ez|er)|détect(?:ez|er)|localis(?:ez|er)|vacill\\p{L}+|boug(?:e|es|ent|er|ez|eait|era)|halten|\\p{L}*führen|bewegen|voir|compt(?:ez|er)|sehen|sieht|zählen|prüf\\p{L}*|test\\p{L}*|such\\p{L}+|find\\p{L}+|erkenn\\p{L}+|aufspüren|flacker\\p{L}*|zeig\\p{L}+|hilft)\\b");
 const AIR = re("\\b(?:courants? d'air|tirage|infiltrations?|fuites?|étanch\\p{L}*|joints?|air froid|fenêtres?|portes?|conduits?|cheminée|hotte|grilles?|Zugluft|Luftzug|Zug|undicht\\p{L}*|\\p{L}*dicht(?:ung|heit|igkeit)\\p{L}*|\\p{L}*fenster\\p{L}*|\\p{L}*türe?n?|Kamin\\p{L}*|Rahmen|kalte Luft|Lüftung\\p{L}*|Abzug|reflets?|Spiegelbild\\p{L}*|\\p{L}*schicht\\p{L}*)\\b");
 /* L'essai a la bougie, nomme : son but est dit. */
-const ESSAI_NOMME = re("\\b(?:(?:test|essai)s? (?:de la|à la|avec une|du|au) (?:bougie|briquet|flamme)|(?:Kerzen|Flammen|Feuerzeug|Räucher)(?:test|probe)s?)\\b");
+const ESSAI_NOMME = re("\\b(?:(?:test|essai)s? (?:de la|à la|avec une|du|au) (?:bougie(?! d'(?:allumage|ionisation))|briquet|flamme)|(?:Kerzen|Flammen|Feuerzeug|Räucher)(?:test|probe)s?)\\b");
 const RENONCER = re("\\b(?:évit(?:ez|er)|renonc(?:ez|er)|verzicht\\p{L}*|vermeid\\p{L}*)\\b");
 const DECONSEILLE = re("\\b(?:nicht|ungeeignet|gefährlich|verboten|tabu|dangereu\\p{L}+|interdit\\p{L}*|à éviter|à proscrire|proscri\\p{L}+)\\b");
 

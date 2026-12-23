@@ -172,7 +172,7 @@
     {
       "source": "../../ops/garde-socle-v2/garde-faq.mjs",
       "chemin": "scripts/garde-faq.mjs",
-      "empreinte": "3c88d15057a2502f6df0505a78d43e680bb36a001292439512c4720e5fe0ad6c"
+      "empreinte": "559ee04a337e9b4dab3c199d216dc58899272de47f7711c62481807c53d6f970"
     },
     {
       "source": "../../ops/garde-socle-v2/lastmod.mjs",
@@ -182,7 +182,7 @@
     {
       "source": "../../ops/garde-socle-v2/garde-promesses.mjs",
       "chemin": "scripts/garde-promesses-commune.mjs",
-      "empreinte": "ebe54375d4e3237f9e4741fce3e261f347f80486b159d54195b41f39437a1053"
+      "empreinte": "6b2f781cf27d9926602a282167582a6b21faa59fce4134f959b2365ff5b408e0"
     }
   ]
 }

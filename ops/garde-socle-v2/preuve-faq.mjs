@@ -54,6 +54,7 @@ for (const [nom, html, motif] of [
   ["ne montez pas (toiture)", page(replie("Ne montez pas sur le toit après la grêle.")), /ne pas monter/],
   ["steigen Sie nicht", page(replie("Steigen Sie nicht aufs Dach.")), /ne pas monter/],
   ["sortez", page(replie("Sortez avec tout le monde.")), /sortir/],
+  ["118, blancs et retours a la ligne", page(`<details>\n  <summary>${Q}</summary>\n  <p>Appelez le 118.</p>\n</details>`), /« 118 »/],
   ["118 dans les donnees structurees seulement", page(`<p>${R}</p>`, LD(Q, "Feu : 118.")), /« 118 ».*donnees structurees/],
   ["panneau `hidden`", page(`${bouton("Que faire", ' aria-controls="p9"')}<div id="p9" hidden><p>Appelez le 118.</p></div>`), /« 118 »/],
   ["118 au pied de page seulement", page(`${replie("Appelez le 118.")}<footer><p>Pompiers : 118</p></footer>`), /« 118 »/],

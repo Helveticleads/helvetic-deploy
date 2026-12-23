@@ -207,7 +207,7 @@ rouge("19 deux familles actives (toiture, kaminfeger)", await actives("services/
 rouge("19 deux liens annonces page actuelle", await actives("services/un", [0], ["/services/un/", "/villes/lausanne/"]), /^19:.*2 liens annonces/);
 
 /* 20. Les reponses des questions. */
-const faq = (dedans) => garde(avec((m) => { m.corps.faq = `<details><summary>Combien ça coûte ?</summary>${dedans}</details>`; }));
+const faq = (dedans) => garde(avec((m) => { m.corps.faq = `<details><summary>Combien ça coûte\u202f?</summary>${dedans}</details>`; }));
 vert("20 reponse repliee, dans le HTML", await faq("<p>Le prix dépend de l'accès.</p>"));
 rouge("21 consigne de danger seulement repliee", await faq("<p>En cas de feu, appelez le 118.</p>"), /^21:consigne de danger « 118 »/);
 rouge("20 question sans sa reponse", await faq(""), /^20:question sans sa reponse.*\/faq\//);
