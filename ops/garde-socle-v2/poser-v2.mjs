@@ -19,7 +19,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { empreinte } from "./verifier-v2.mjs";
+import { empreinte, verifierLocalites } from "./verifier-v2.mjs";
 
 const racine = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const socle = path.join(racine, "socle/batiment-v2");
@@ -112,11 +112,14 @@ const gestes = [
   [!layout || !/<Pied\b/.test(lire(ici(layout))), `${layout ?? "le Layout du site"} : monter <Pied /> de "@/components/layout/Pied" a la place de l'ancien pied, et retirer la cale posee sous lui (le pied reserve la place de la barre du bas). Lien de rappel du site : <Pied rappel={<RappelLink />} /> ; en allemand, sans icone de telephone`],
   [/scroll-padding-top/.test(index), "src/index.css : retirer la regle `scroll-padding-top` de html, jetons.css la porte"],
   [true, "accueil : monter <Formulaire /> de \"@/components/socle/Formulaire\" a la place du formulaire actuel (une seule fois par page)"],
+  [!existe("src/data/swiss-localities.ts") || verifierLocalites(lire(ici("src/data/swiss-localities.ts"))).length > 0, "src/data/swiss-localities.ts : prendre la liste corrigee, une localite et un code n'ont qu'un canton (refus 12)"],
+  [true, "page contact : ne pas y toucher ; si elle monte le meme composant que l'accueil, garder ce composant dans le site"],
   [true, "liens du site : `import { Lien as Link } from \"@/components/socle/Lien\"` a la place du Link de wouter, dans src/pages et src/components"],
   [!/garde-socle-v2\.mjs(?!\s+--pages)/.test(build), "package.json, build : ajouter `node ./scripts/garde-socle-v2.mjs` juste apres `node ./scripts/garde-socle.mjs`"],
   [!/lastmod\.mjs/.test(build), "package.json, build : ajouter `node ./scripts/lastmod.mjs dist/public --verifier --sitemap` apres socle-liens.mjs ; avant cela, `--ecrire` une premiere fois et commiter scripts/lastmod.json"],
   [!/garde-socle-v2\.mjs\s+--pages/.test(build), "package.json, build : ajouter `node ./scripts/garde-socle-v2.mjs --pages dist/public` en toute fin"],
   [!existe("scripts/redirections-declarees.json"), "si le serveur redirige des adresses du site : les ecrire dans scripts/redirections-declarees.json, { \"/ancienne\": \"/cible/\" }"],
+  [/\bcreateRoot\b/.test(existe("src/main.tsx") ? lire(ici("src/main.tsx")) : ""), "hydrateRoot, SEULEMENT si l'architecture le demande pour ce site : trois gestes ensemble dans main.tsx, entry-server.tsx et le composant de tete, puis `node ops/garde-socle-v2/controle-hydratation.mjs dist/public` (doc, § 13)"],
   [true, "en DERNIER, juste avant la mise en ligne et apres le deplacement de l'etiquette v1 : `garde_socle_version: batiment-v2` dans le deploy.yml du site"],
 ].filter(([aFaire]) => aFaire);
 console.log(`\n${essai ? "Essai : rien n'est ecrit. " : ""}${ecrire.length} fichier(s)${essai ? " a ecrire" : " ecrit(s)"}, ${garder.length} garde(s). Gestes a la main :`);

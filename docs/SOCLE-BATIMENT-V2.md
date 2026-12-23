@@ -9,7 +9,7 @@ aucune différence.
 |---|---|---|
 | L0-1 | contrat des données, `Header.tsx`, `Pied.tsx` | fait |
 | L0-2 | `Formulaire.tsx`, `Lien.tsx`, garde v2, outil de pose, `lastmod` | fait |
-| L0-3 | essais complets, activation, retour en arrière | à venir |
+| L0-3 | essais complets sur deux sites, témoin v1.6.7, retour en arrière | fait |
 
 ## 1. Qui possède quoi
 
@@ -72,6 +72,9 @@ export const MENU: Menu = {
   (« Störungen » pour « Störungen und Schäden ») : un lecteur d'écran lit le long.
 - La rubrique (`href` d'une famille) doit avoir sa page dans le build. Une route
   du routeur ne suffit pas : sans page prérendue, l'adresse répond 404.
+- Un canton et sa ville du même nom se distinguent : « Kanton Zürich » et
+  « Zürich », « Canton de Genève » et « Genève ». Sinon le panneau a deux fois le
+  même libellé, et le build échoue.
 - `aide` est la ligne d'explication au bas du panneau.
 - `carte` mène au formulaire (page contact, sauf `href`). Elle n'est rendue qu'à
   la première ouverture : ni image chargée, ni octet dans la page, menu fermé.
@@ -166,10 +169,12 @@ change pas. Rien n'est deviné :
 |---|---|---|
 | saisie libre, sans choix | absent | absent |
 | suggestion à un seul code | oui | oui |
-| ville à plusieurs codes, cherchée par son nom (20 villes : Lausanne, Zürich...) | absent | oui |
+| ville à plusieurs codes, cherchée par son nom (18 villes : Lausanne, Zürich...) | absent | oui |
 | la même, cherchée par son code complet | oui | oui |
 
-166 noms existent dans plusieurs cantons : ils paraissent une fois par canton.
+L'ancienne liste donne deux cantons à 167 couples nom et code (Olten, Versoix...).
+Le refus 12 l'écarte : prendre la liste corrigée avant la pose. Deux localités
+vraiment homonymes paraissent chacune avec leur canton.
 
 Lecture par le relais, dans le code de chaque branche `hote/` de `helvetic-api`
 (23.12.2026, code source seulement, pas le binaire en service) :
@@ -188,6 +193,14 @@ ouvrirFormulaire({ service: "wc-bouche" });   // outil interactif, page de servi
 Formulaire présent : il prend la réponse et passe à la première question sans
 réponse. Absent : la page du formulaire s'ouvre et la reprend. Une valeur que le
 formulaire ne propose pas est ignorée. Dans une page : `<Formulaire choix={...} />`.
+
+### La page contact
+
+Elle garde son formulaire, et la pose ne touche aucun fichier qu'elle importe
+(vérifié sur les 8 sites). Celle de kaminfeger monte le même composant que son
+accueil et envoie `form_type: hero` : ce composant **reste dans le site**, même
+quand l'accueil passe à `<Formulaire />`. Seule la liste des localités, commune
+au site, change pour elle.
 
 ### Sans JavaScript
 
@@ -274,6 +287,7 @@ node ./scripts/garde-socle.mjs && node ./scripts/garde-socle-v2.mjs && ... && no
 | 9 | un fichier du socle modifié ou manquant, ou la garde absente du build |
 | 10 | un lien interne de n'importe quelle page vise une page absente ou redirige, dans le HTML puis après JavaScript |
 | 11 | un titre vide ou de plus de 70 caractères, une description hors de 70 à 170 |
+| 12 | `swiss-localities.ts` : un même nom et un même code postal dans deux cantons, ou une liste illisible |
 
 - Les familles `zones` et `guides` sont hors du refus 3 : leurs pages sont trop
   nombreuses pour le menu. Garder ces deux `id`.
@@ -313,7 +327,11 @@ Les blocs communs ne comptent pas (`data-bloc-commun` pour en marquer un).
 `font-src`, pour les polices servies par le site. Elle reste en **rapport seul**.
 Le site ne la déploie pas : sa pose sur nginx est un geste d'exploitation.
 
-## 12. Poser le socle v2 dans un site
+## 12. Poser, vérifier, revenir en arrière
+
+### Activer
+
+Dans une branche du site, sans rien d'autre en cours :
 
 ```
 node ops/garde-socle-v2/poser-v2.mjs <paquet du site> --essai    # n'écrit rien
@@ -321,12 +339,42 @@ node ops/garde-socle-v2/poser-v2.mjs <paquet du site>
 ```
 
 L'outil n'écrase aucun fichier du site, s'arrête au moindre doute sans rien
-écrire, et finit par la liste des gestes à la main (`Layout.tsx`, `index.css`,
-`package.json`...).
+écrire, et finit par la liste des gestes à la main. Le relancer après une mise à
+jour du socle ne remplace que les fichiers du socle.
 
-**`garde_socle_version: batiment-v2`** dans le `deploy.yml` du site, en dernier,
-fait comparer le site au socle v2 et lance sa garde en plus. Sans cette ligne, le
-déploiement est exactement celui d'avant.
+### Remplir
+
+1. `menu.ts`, `pied.ts` (§ 2 et 4), `formulaire.ts` (§ 5), `jetons.css` (§ 6),
+   `identite/` (§ 7). Les modèles posés parlent d'un métier fictif.
+2. `Layout.tsx`, `index.css`, accueil, liens, `package.json` : suivre la liste de
+   l'outil.
+3. La rubrique de chaque famille doit être construite : sur assainissement et
+   rohrreinigung, `/problemes/` et `/probleme/` manquaient au plan du site.
+4. Premier `lastmod.mjs dist/public --ecrire`, et commiter le registre.
+
+### Vérifier
+
+| Quoi | Comment |
+|---|---|
+| le site construit | son `build` complet : les deux gardes en font partie |
+| contre les vrais fichiers du socle, comme la CI | `verifier.mjs <paquet> --reference socle/batiment-v2`, puis `verifier-v2.mjs <paquet> --reference socle/batiment-v2` |
+| la demande envoyée | comparer aux corps enregistrés du site, contre un point factice. Jamais `/api/leads` |
+| à l'œil | 360, 390, 768, 1 024, 1 280 et 1 440 px, puis clavier seul, puis sans JavaScript |
+
+### Mettre en ligne
+
+`garde_socle_version: batiment-v2` dans le `deploy.yml` du site, en dernier. La
+CI compare alors le site au socle v2 et lance sa garde en plus. **Pas avant le
+déplacement de l'étiquette `v1`** : tant qu'elle désigne v1.6.7, le déploiement ne
+connaît pas cette entrée et s'arrête. Sans cette ligne, il est exactement celui
+d'avant.
+
+### Revenir en arrière
+
+Tout tient dans le site : annuler le commit de pose (`git revert`) rend les
+fichiers de la v1.6.7, l'ancien formulaire, l'ancien pied, et retire
+`garde_socle_version`. Poser donc le socle dans **un commit à lui**, avec les
+gestes à la main. Rien à changer dans `helvetic-deploy` ni sur le serveur.
 
 ## 13. `hydrateRoot` : possible, pas imposé
 
@@ -350,8 +398,15 @@ d'essai :
 3. `src/components/SEOHead.tsx` : rendre titre, balises et JSON-LD à chaque fois,
    sans la condition `IS_SSR || !mounted`.
 
-**Contrôles avant de garder** : 0 erreur sur toutes les pages ; autant de titres,
-canoniques, hreflang et JSON-LD après affichage que dans le HTML servi.
+**Contrôle à lancer**, sur le dossier construit :
+
+```
+node ops/garde-socle-v2/controle-hydratation.mjs <dist/public>
+```
+
+Il lit toutes les pages et refuse une erreur de React, un HTML servi puis
+redessiné, ou une balise de tête perdue. Environ une minute pour 430 pages.
+Premier essai : vitrerie, à l'étape 3. Aucun autre site avant son résultat.
 
 Mesuré sur le clone d'essai, 390 px, processeur ralenti 4 fois, réseau lent,
 médiane de 3 ; 433 pages lues, 0 erreur, balises de tête conservées :
@@ -370,6 +425,7 @@ médiane de 3 ; 433 pages lues, 0 erreur, balises de tête conservées :
 | Script | Ce qu'il prouve |
 |---|---|
 | `preuve-v2.mjs` | chaque refus, un exemple vert et un exemple rouge ; pose ; `lastmod` |
+| `controle-hydratation.mjs` | un site en `hydrateRoot` garde son HTML et sa tête de page |
 | `preuve-cles.mjs` | les clés des 8 sites, `npa` et `canton` |
 | `preuve-version.mjs <étiquette>` | sans `garde_socle_version`, le travail d'avant à l'octet près |
 

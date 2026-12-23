@@ -240,7 +240,8 @@ const RELEVE = `(async () => {
 
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".json": "application/json" };
 
-export async function controlerJs(dossier, pages, jugement, domaine, { onglets = 6, chrome = trouverChrome() } = {}) {
+/** `lecture` : un autre releve des memes pages ({ espion, releve, recevoir }), voir controle-hydratation.mjs. */
+export async function controlerJs(dossier, pages, jugement, domaine, { onglets = 6, chrome = trouverChrome(), lecture = null } = {}) {
   if (!chrome) throw new Error("aucun Chrome ni Chromium : en installer un, ou le nommer par la variable CHROME");
   if (typeof WebSocket === "undefined") throw new Error("Node 22 ou plus est necessaire (WebSocket)");
   const profil = fs.mkdtempSync(path.join(os.tmpdir(), "garde-liens-"));
@@ -300,7 +301,7 @@ export async function controlerJs(dossier, pages, jugement, domaine, { onglets =
       });
       await ici("Page.enable");
       await ici("Fetch.enable", { patterns: [{ urlPattern: "*" }] });
-      await ici("Page.addScriptToEvaluateOnNewDocument", { source: ESPION });
+      await ici("Page.addScriptToEvaluateOnNewDocument", { source: lecture?.espion ?? ESPION });
       for (let p = file.shift(); p; p = file.shift()) {
         const page = p === "404.html" ? "/404.html" : adresse(p);
         document = new URL(page, base).pathname;
@@ -308,10 +309,11 @@ export async function controlerJs(dossier, pages, jugement, domaine, { onglets =
         try {
           await ici("Page.navigate", { url: `${base}${page}` });
           await Promise.race([pret, new Promise((_, non) => setTimeout(() => non(new Error("chargement trop long")), 20000))]);
-          const { result, exceptionDetails } = await ici("Runtime.evaluate", { expression: RELEVE, awaitPromise: true, returnByValue: true });
+          const { result, exceptionDetails } = await ici("Runtime.evaluate", { expression: lecture?.releve ?? RELEVE, awaitPromise: true, returnByValue: true });
           if (exceptionDetails) throw new Error(exceptionDetails.text);
-          const { affichage, clic, vus } = result.value;
           compte.pages += 1;
+          if (lecture) { lecture.recevoir(p, result.value); continue; }
+          const { affichage, clic, vus } = result.value;
           compte.liens += affichage.length;
           const deja = new Set();
           const noter = (href, quand, absentSeulement) => {

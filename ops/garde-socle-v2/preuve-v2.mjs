@@ -16,7 +16,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { controlerLiens, lireRedirections } from "./garde-liens.mjs";
 import { mettreAJour, perimees, poserDates, releve } from "./lastmod.mjs";
-import { CLES_SITES, couleursEnDur, verifierPages, verifierSource } from "./verifier-v2.mjs";
+import { CLES_SITES, couleursEnDur, verifierLocalites, verifierPages, verifierSource } from "./verifier-v2.mjs";
 
 const ici = path.dirname(fileURLToPath(import.meta.url));
 const racine = path.resolve(ici, "../..");
@@ -160,6 +160,9 @@ for (const f of v1.fichiers) {
 }
 fs.writeFileSync(path.join(site, "scripts/socle-manifeste.json"), JSON.stringify(v1));
 fs.writeFileSync(path.join(site, "package.json"), JSON.stringify({ name: "preuve", scripts: { build: "node ./scripts/garde-socle.mjs && node ./scripts/socle-liens.mjs dist/public && node ./scripts/garde-socle-v2.mjs --pages dist/public" } }));
+fs.mkdirSync(path.join(site, "src/data"), { recursive: true });
+const LOCALITES = 'export const SWISS_LOCALITIES = [{"name":"Aclens","npa":"1123","cc":"VD","lang":"fr"},{"name":"Aire","npa":"1219","cc":"GE","lang":"fr"},{"name":"Aire","npa":"1220","cc":"VD","lang":"fr"}];\n';
+fs.writeFileSync(path.join(site, "src/data/swiss-localities.ts"), LOCALITES);
 const git = (...a) => execFileSync("git", ["-C", site, "-c", "user.name=Preuve", "-c", "user.email=preuve@exemple.invalid", ...a], { stdio: "pipe" });
 git("init", "-q"); git("add", "-A"); git("commit", "-qm", "v1");
 const poser = (...a) => spawnSync(process.execPath, [path.join(ici, "poser-v2.mjs"), site, ...a], { encoding: "utf8" });
@@ -195,6 +198,10 @@ const essayer = (f, changer, nom, motif, o = {}) => { const avant = lireSite(f);
 essayer("src/components/layout/Pied.tsx", (t) => `${t}// x\n`, "9 fichier du socle modifie", /^9:src\/components\/layout\/Pied\.tsx ne correspond plus/);
 essayer("src/components/socle/socle-v2.css", (t) => `${t}.x{color:#123456}\n`, "7 couleur ajoutee dans la feuille du socle", /^7:.*#123456/);
 essayer("src/styles/jetons.css", (t) => t.replace(/--socle-fond:[^;]*;/, ""), "7 jeton manquant", /^7:.*--socle-fond/);
+vert("12 meme nom, codes et cantons differents", verifierLocalites(LOCALITES));
+vert("12 cles sans guillemets", verifierLocalites('[{ name: "Aclens", npa: "1123", cc: "VD", lang: "fr" }]'));
+essayer("src/data/swiss-localities.ts", (t) => t.replace("[{", '[{"name":"Aclens","npa":"1123","cc":"GE","lang":"fr"},{'), "12 meme nom et meme code dans deux cantons", /^12:.*1 localite\(s\).*1123 Aclens \(GE, VD\)/);
+essayer("src/data/swiss-localities.ts", () => "export const SWISS_LOCALITIES = [];\n", "12 liste illisible", /^12:.*aucune localite lue/);
 essayer("package.json", (t) => t.replace(" && node ./scripts/garde-socle-v2.mjs --pages dist/public", ""), "9 build sans la garde des pages", /^9:le build ne lance pas/);
 const complice = (t) => { const m = JSON.parse(t); const p = lireSite("src/components/layout/Pied.tsx"); void p; m.fichiers.find((f) => f.chemin.endsWith("Pied.tsx")).empreinte = "0".repeat(64); return JSON.stringify(m); };
 essayer("scripts/socle-manifeste.json", complice, "9 manifeste du site retouche, vu par la CI", /^9:le manifeste du site .* differe/, { reference });

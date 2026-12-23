@@ -83,6 +83,23 @@ export function couleursEnDur(texte) {
   return COULEURS.flatMap((r) => [...code.matchAll(r)].map((m) => ({ ligne: code.slice(0, m.index).split("\n").length, texte: m[0].trim() })));
 }
 
+/**
+ * La liste des localites (src/data/swiss-localities.ts, au site) : un meme nom et
+ * un meme code postal n'ont qu'un canton. Sinon le formulaire enverrait un canton
+ * au hasard du choix.
+ */
+export function verifierLocalites(texte) {
+  const cantons = new Map();
+  for (const m of texte.matchAll(/\{\s*"?name"?\s*:\s*"((?:[^"\\]|\\.)*)"\s*,\s*"?npa"?\s*:\s*"(\d{4})"\s*,\s*"?cc"?\s*:\s*"([A-Z]{2})"/g)) {
+    const cle = `${m[2]} ${m[1]}`;
+    cantons.set(cle, (cantons.get(cle) ?? new Set()).add(m[3]));
+  }
+  if (cantons.size === 0) return ["12:src/data/swiss-localities.ts : aucune localite lue (name, npa, cc attendus dans cet ordre)"];
+  const doubles = [...cantons].filter(([, c]) => c.size > 1);
+  if (doubles.length === 0) return [];
+  return [`12:src/data/swiss-localities.ts : ${doubles.length} localite(s) dans deux cantons pour le meme code postal : ${doubles.slice(0, 3).map(([l, c]) => `${l} (${[...c].join(", ")})`).join(" ; ")}${doubles.length > 3 ? " ..." : ""}`];
+}
+
 export function verifierSource({ site, reference }) {
   const defauts = [];
   const fManifeste = path.join(site, "scripts/socle-manifeste.json");
@@ -117,6 +134,10 @@ export function verifierSource({ site, reference }) {
     const manquent = [...new Set([...css.matchAll(/var\((--socle-[a-z-]+)/g)].map((m) => m[1]))].filter((v) => !new RegExp(`${v}\\s*:\\s*[^;\\s]`).test(jetons));
     if (manquent.length) defauts.push(`7:src/styles/jetons.css ne declare pas ${manquent.join(", ")}`);
   }
+
+  const fLocalites = path.join(site, "src/data/swiss-localities.ts");
+  if (!fs.existsSync(fLocalites)) defauts.push("12:src/data/swiss-localities.ts manque : le champ de localite la lit");
+  else defauts.push(...verifierLocalites(lire(fLocalites)));
 
   const build = JSON.parse(lire(path.join(site, "package.json"))).scripts?.build ?? "";
   const etapes = build.split("&&").map((s) => s.trim());
