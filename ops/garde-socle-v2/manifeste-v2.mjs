@@ -27,6 +27,7 @@ const V2 = [
   "src/components/socle/Lien.tsx",
   "src/components/socle/cantons.svg",
   "src/components/socle/champs.ts",
+  "src/components/socle/consignes.ts",
   "src/components/socle/contrat.ts",
   "src/components/socle/formulaire.css",
   "src/components/socle/ouvrir-formulaire.ts",

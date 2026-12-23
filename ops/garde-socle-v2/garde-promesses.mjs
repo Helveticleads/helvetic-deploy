@@ -19,6 +19,11 @@
  *                         disponibilite et les delais ; en avis, jamais en refus
  *   --exceptions <f>      sinon `scripts/promesses-exceptions.json` du dossier courant
  *   --json <f>            ecrit le detail
+ *   --gaz <dossier>       a la place d'un build : lit des textes (textes/, src/...) et
+ *                         n'y juge que l'odeur de gaz
+ *
+ * Odeur de gaz : refuse, dans le meme passage, fermer un robinet ou couper le gaz,
+ * aerer comme une tache a part, frapper chez les voisins. La phrase commune passe.
  *
  * Exceptions, une raison par ligne :
  *   [{ "phrase": "la phrase entiere", "page": "/adresse/", "raison": "pourquoi" }]
@@ -228,6 +233,89 @@ export function phrasesDePage(html) {
 }
 
 /* ------------------------------------------------------------------ */
+/* L'odeur de gaz                                                       */
+/* ------------------------------------------------------------------ */
+
+/*
+ * Decision de Frederic du 23.12.2026 : une seule consigne sur tout le parc. Pres
+ * d'une odeur de gaz, rien ne fait fermer un robinet, aerer comme une tache a
+ * part ni frapper chez les voisins : on sort, puis on appelle de dehors.
+ * Un texte technique qui ne parle ni d'odeur ni de fuite de gaz n'est pas juge.
+ */
+const ODEUR = re("\\b(?:(?:odeurs?|fuites?|émanations?) (?:suspectes? )?de gaz|(?:sent|sens|sentez|sentir) (?:le|du) gaz)\\b(?! (?:d'(?:égouts?|échappement)|brûlés?|de (?:combustion|fumée)))|\\b(?:Gasgeruch\\p{L}*|Gasaustritt\\p{L}*|Gaslecks?|nach (?:Erd)?gas|austretendes Gas)\\b|\\bGas (?:riech\\p{L}*|tritt aus)");
+const FERMER = "(?:ferm(?:ez|er)|coup(?:ez|er)|tourn(?:ez|er)|arrêt(?:ez|er)|isol(?:ez|er))";
+const ORGANE = "(?:robinet|vanne|arrivée|alimentation|compteur)";
+const SCHLIESSEN = "(?:schliess\\p{L}*|schließ\\p{L}*|zudreh\\p{L}*|abdreh\\p{L}*|zugedreht|abgedreht|abstell\\p{L}*|absperren|unterbrech\\p{L}*|geschlossen|zu(?=\\s*(?:[,.;!]|und|$)))";
+const GASHAHN = "(?:Gas(?:haupt)?(?:hahn|zufuhr|ventil|leitung|absperr\\p{L}*)|Haupt(?:gas)?(?:hahn|ventil|absperr\\p{L}*))";
+/* [ce que le passage demande, motif] ; « robinet » seul ne compte que dans la phrase de l'odeur ou son paragraphe. */
+const GESTES_GAZ = [
+  ["fermer", re(`\\b${FERMER} (?:(?:d'abord|vite|aussitôt|immédiatement|aussi) )?(?:le |la |l'|votre )?(?:${ORGANE}(?: \\p{L}+)? (?:de |du ))?gaz\\b`)],
+  ["fermer", re(`\\b${ORGANE}(?: \\p{L}+)? (?:de |du )gaz\\b[^.;!?]{0,40}\\b(?:à fermer|fermée?|fermer|couper|coupée?)\\b`)],
+  ["fermer", re(`\\b${GASHAHN}\\b[^.;!?]{0,50}\\b${SCHLIESSEN}`)],
+  ["fermer", re(`\\b(?:schliessen|schließen|drehen|stellen|sperren|unterbrechen|machen) Sie\\b[^.,;!?]{0,50}\\b(?:Gas|${GASHAHN})\\b`)],
+  ["fermer", re("\\bGas (?:sofort |zuerst )?(?:abdrehen|abstellen|zudrehen|absperren|abschalten)\\b")],
+  ["aerer", re("\\b(?:ouvr(?:ez|ir)|entrouvr(?:ez|ir))\\b[^.;!?]{0,40}\\b(?:portes?|fenêtres?)\\b|\\b(?:aér(?:ez|er)|ventil(?:ez|er))\\b")],
+  ["aerer", re("\\b(?:Fenster|Türen?)\\b(?: und (?:Fenster|Türen?))?(?: \\p{L}+)? (?:öffnen|auf|aufmachen|aufreissen)\\b|\\böffnen Sie\\b[^.;!?]{0,40}\\b(?:Fenster|Türen?)\\b|\\b(?:durch|quer|stoss)?lüften\\b")],
+  ["voisins", re("\\b(?:frapp|toqu|sonn|cogn)(?:ez|er)\\b[^.;!?]{0,40}\\bvoisin\\p{L}*")],
+  ["voisins", re("\\b(?:klopf|klingel|läut)\\p{L}*[^.;!?]{0,40}\\bNachbar\\p{L}*|\\bNachbar\\p{L}*[^.;!?]{0,30}\\b(?:klopfen|klingeln|läuten|herausklopfen)\\b")],
+];
+const ROBINET_SEUL = re(`\\b${FERMER} (?:le |la |l'|votre )?${ORGANE}\\b|\\b(?:Haupt|Absperr)?(?:hahn|ventil)\\b[^.;!?]{0,20}\\b${SCHLIESSEN}|\\b(?:schliessen|drehen) Sie\\b[^.,;!?]{0,30}\\b(?:hahn|ventil)\\b`);
+const EAU = re("\\b(?:eau|\\p{L}*wasser\\p{L}*)\\b");
+const AUTRE_SUJET = re("\\b(?:monoxyde|fumées?|humidité|condensation|\\p{L}*monoxid|CO|Rauch\\p{L}*|Feuchtigkeit)\\b");
+/* La consigne commune ouvre les fenetres en sortant. */
+const EN_SORTANT = new RegExp(re("\\bouvrez les fenêtres en passant\\b|\\bFenster auf, alle hinaus\\b").source, "giu");
+const SANS_ATTENDRE = new RegExp(re("\\b(?:sans (?:attendre|tarder|délai)|ohne zu zögern|n'oubliez pas|vergessen Sie nicht)\\b").source, "giu");
+const PAR_UN_AUTRE = re("\\b(?:pompiers|distributeur|service du gaz|professionnel|Feuerwehr|Gasversorger|Pikettdienst|Fachperson|Fachbetrieb)\\b.*\\b(?:doi\\p{L}+|peu\\p{L}+|va|vont|vien\\p{L}+|wird|werden|darf|dürfen|muss|müssen|kann|können)\\b|\\b(?:laiss\\p{L}+|lassen Sie)\\b");
+/** Apres l'odeur, ce qu'on lit encore comme sa consigne. */
+const SUITE = 8;
+
+/** Les gestes dangereux d'un texte, donne ligne par ligne dans l'ordre de lecture. */
+export function gestesGaz(textes) {
+  const suite = textes.flatMap((t, n) => phrases(t.replace(/[\u00a0\u202f\u2009]/g, " ").replace(/[’ʼ]/g, "'").replace(/[*_#|]+/g, " ")).map((phrase) => ({ n, phrase })));
+  const out = new Map();
+  suite.forEach((odeur, i) => {
+    if (!ODEUR.test(odeur.phrase)) return;
+    for (let j = Math.max(0, i - 2); j <= i + SUITE && j < suite.length; j += 1) {
+      const { n, phrase } = suite[j];
+      if (j < i && n !== odeur.n) continue;
+      if (j > i && n !== odeur.n && phrase.endsWith("?")) break; /* la question suivante */
+      if (phrase.endsWith("?") || (j !== i && AUTRE_SUJET.test(phrase))) continue;
+      const p = phrase.replace(EN_SORTANT, " ").replace(SANS_ATTENDRE, " ");
+      const motifs = n === odeur.n && !EAU.test(p) ? [...GESTES_GAZ, ["fermer", ROBINET_SEUL]] : GESTES_GAZ;
+      for (const [geste, motif] of motifs) {
+        const m = p.match(motif);
+        if (!m) continue;
+        const avant = p.slice(0, m.index).split(/[,;:.!?]/).at(-1);
+        if (NEGATION.test(avant + m[0]) || /^ (?:\p{L}+ )?nicht\b/u.test(p.slice(m.index + m[0].length)) || PAR_UN_AUTRE.test(avant)) continue;
+        out.set(phrase, { regle: "gaz", phrase, extrait: m[0], geste });
+        break;
+      }
+    }
+  });
+  return [...out.values()];
+}
+
+/** Les fichiers de textes, hors du site ou dans ses sources : odeur de gaz seulement. */
+export function controlerTextes(dossier) {
+  const out = [];
+  let lus = 0;
+  const racine = path.resolve(dossier);
+  const fichiers = fs.statSync(racine).isFile() ? [""] : fs.readdirSync(racine, { recursive: true }).map(String).filter((f) => !/(?:^|[\\/])(?:node_modules|dist|\.git)[\\/]/.test(f)).sort();
+  for (const f of fichiers) {
+    const chemin = path.join(racine, f);
+    if (!/\.(?:md|txt|csv|json|jsonl|html|[cm]?[jt]sx?)$/i.test(chemin) || !fs.statSync(chemin).isFile()) continue;
+    lus += 1;
+    const t = fs.readFileSync(chemin, "utf8");
+    if (!/ga[sz]/i.test(t)) continue;
+    const textes = /\.html$/i.test(chemin) ? [...lignes(t), ...textesStructures(t).textes]
+      : /\.(?:json|jsonl|[cm]?[jt]sx?)$/i.test(chemin) ? [...chaines(t).flatMap((x) => x.split("\n")), ...(/x$/i.test(chemin) ? lignes(t) : [])]
+        : t.split("\n");
+    for (const x of gestesGaz(textes)) out.push({ ...x, fichier: f || path.basename(chemin) });
+  }
+  return { lus, refus: out };
+}
+
+/* ------------------------------------------------------------------ */
 /* Le site                                                              */
 /* ------------------------------------------------------------------ */
 
@@ -284,17 +372,22 @@ export function controlerPromesses(dossier, { exceptions = [], sans = [], tout =
     const lang = html.match(/<html\b[^>]*\blang="([a-z]{2})/i)?.[1].toLowerCase();
     const langue = lang === "fr" || lang === "de" ? lang : null;
     langues.add(langue);
+    const noter = (regle, phrase, extrait, ou) => {
+      const e = exceptions.findIndex((x) => memePhrase(x.phrase) === memePhrase(phrase) && (!x.page || x.page === adresse));
+      if (e >= 0) return servies.add(e);
+      const cle = `${regle}|${memePhrase(phrase)}`;
+      if (!trouvees.has(cle)) trouvees.set(cle, { regle, phrase, extrait, pages: new Set(), ou: new Set() });
+      trouvees.get(cle).pages.add(adresse);
+      return trouvees.get(cle).ou.add(ou);
+    };
     for (const { ou, phrase } of phrasesDePage(html)) {
       const id = `${langue}|${phrase}`;
       if (!jugees.has(id)) jugees.set(id, promesses(phrase, langue));
-      for (const { regle, extrait } of jugees.get(id)) {
-        const e = exceptions.findIndex((x) => memePhrase(x.phrase) === memePhrase(phrase) && (!x.page || x.page === adresse));
-        if (e >= 0) { servies.add(e); continue; }
-        const cle = `${regle}|${memePhrase(phrase)}`;
-        if (!trouvees.has(cle)) trouvees.set(cle, { regle, phrase, extrait, pages: new Set(), ou: new Set() });
-        trouvees.get(cle).pages.add(adresse);
-        trouvees.get(cle).ou.add(ou);
-      }
+      for (const { regle, extrait } of jugees.get(id)) noter(regle, phrase, extrait, ou);
+    }
+    if (ODEUR.test(html.replace(/[\u00a0\u202f]|&nbsp;/g, " "))) {
+      const corps = lignes(html.replace(/<head\b[\s\S]*?<\/head>/i, ""));
+      for (const [ou, textes] of [["texte", corps], ["donnees structurees", textesStructures(html).textes]]) for (const x of gestesGaz(textes)) noter(x.regle, x.phrase, x.extrait, ou);
     }
   }
   const toutes = [...trouvees.values()].map((x) => ({ ...x, pages: [...x.pages], ou: [...x.ou] })).sort((a, b) => a.regle.localeCompare(b.regle) || b.pages.length - a.pages.length);
@@ -315,14 +408,27 @@ function principal() {
   let dossier = null;
   let json = null;
   let fichier = null;
+  let gaz = null;
   for (let i = 0; i < args.length; i += 1) {
     if (args[i] === "--sans") o.sans.push(args[(i += 1)]);
     else if (args[i] === "--exceptions") fichier = args[(i += 1)];
     else if (args[i] === "--json") json = args[(i += 1)];
+    else if (args[i] === "--gaz") gaz = args[(i += 1)] ?? "";
     else if (args[i] === "--tout") o.tout = true;
     else if (args[i] === "--scripts") o.scripts = true;
     else if (!args[i].startsWith("--")) dossier = args[i];
     else throw new Error(`option inconnue : ${args[i]}`);
+  }
+  if (gaz !== null) {
+    if (!fs.existsSync(gaz)) throw new Error(`--gaz attend un dossier de textes, introuvable : ${gaz}`);
+    const r = controlerTextes(gaz);
+    if (r.lus === 0) throw new Error("aucun texte lu");
+    if (json) fs.writeFileSync(json, `${JSON.stringify(r, null, 1)}\n`);
+    if (r.refus.length === 0) return console.log(`GARDE_GAZ_OK ${r.lus} fichier(s) lus, aucun geste dangereux pres d'une odeur de gaz`);
+    console.error(`GARDE_GAZ_FAIL ${r.refus.length} phrase(s), ${r.lus} fichier(s) lus :`);
+    for (const x of r.refus) console.error(`  - ${x.fichier} : « ${x.phrase.slice(0, 260)} » [${x.geste}]`);
+    console.error("Mettre la consigne commune, au mot pres : CONSIGNES.gaz, src/components/socle/consignes.ts.");
+    process.exit(1);
   }
   if (!dossier || !fs.existsSync(dossier)) throw new Error("usage : node garde-promesses.mjs <dossier construit> [--tout] [--scripts] [--sans /famille/] [--exceptions f] [--json f]");
   if (o.sans.some((s) => !/^\/.+/.test(s ?? ""))) throw new Error("--sans attend une famille de pages, par exemple /staedte/");
@@ -342,7 +448,7 @@ function principal() {
     console.error(`GARDE_PROMESSES_FAIL ${r.refus.length} phrase(s) promettent au nom de l'entreprise :`);
     for (const x of r.refus.slice(0, 60)) console.error(`  - ${dire(x)}`);
     if (r.refus.length > 60) console.error(`  (+${r.refus.length - 60}, tout voir : --json)`);
-    console.error("En faire un conseil au client (« Demandez... », « Fragen Sie... »), ou l'ecrire dans promesses-exceptions.json avec sa raison.");
+    console.error("En faire un conseil au client (« Demandez... », « Fragen Sie... »), ou l'ecrire dans promesses-exceptions.json avec sa raison. Regle « gaz » : mettre la consigne commune, CONSIGNES.gaz.");
     process.exit(1);
   }
   console.log(`GARDE_PROMESSES_OK ${r.pages} page(s) lues, aucune promesse au nom de l'entreprise`);

@@ -271,6 +271,12 @@ rendu, donc à l'affichage comme dans le HTML servi. Ils suivent `langue` dans
 facultatifs : le socle ne les pose pas sur un site qui ne les a pas, et les met à
 jour sur les autres.
 
+### Les consignes de danger
+
+`src/components/socle/consignes.ts` porte les phrases décidées par Frédéric, les
+mêmes partout : `import { CONSIGNES } from "@/components/socle/consignes"`, puis
+`CONSIGNES.gaz`. Un site ne les réécrit pas. Première phrase : l'odeur de gaz.
+
 ### Les contours des cantons
 
 `src/components/socle/cantons.svg` : les 26 cantons, un `<symbol>` chacun, en
@@ -565,6 +571,12 @@ node scripts/garde-promesses-commune.mjs dist/public
 - **Accepté** : le conseil au client (« Demandez... », « Fragen Sie... », « ...
   erfragen »), une question, une négation, ce que le site fait lui-même (« vous
   rappelle », le formulaire ouvert à toute heure), les numéros de secours.
+- **Odeur de gaz**, règle « gaz » : dans le même passage, question et réponse
+  comprises, rien ne fait fermer un robinet ou couper le gaz, aérer comme une tâche
+  à part, ni frapper chez les voisins. « Hahn schliessen » compte aussi, sans le mot
+  gaz. Juste : la consigne commune, une interdiction, et un texte technique sans
+  odeur ni fuite de gaz. Pour des textes hors du site, une fiche ou un dossier :
+  `node scripts/garde-promesses-commune.mjs --gaz ../textes`.
 - Un conseil n'excuse pas la promesse qui le suit après « ; » ou « nous ».
 - **Avis**, ou refus avec `--tout` : rapport ou document promis, contrôle final,
   interlocuteur unique, transparence. Glaserei, sanitaer, ramonage et toiture ont
@@ -622,3 +634,4 @@ plus simple est de relancer `poser-v2.mjs` : il ne remplace que ces fichiers.
 | 23.12.2026 | contours des 26 cantons, un seul jeu (§ 7) | `src/components/socle/cantons.svg` ; « © swisstopo » dans les mentions légales du site qui s'en sert |
 | 23.12.2026 | refus 16, la source des contours (§ 7) | `scripts/garde-socle-v2.mjs`, `scripts/socle-manifeste.json` ; la ligne dans les pages légales |
 | 23.12.2026 | champ « Précisions » chez vitrerie, plomberie et isolation ; phrase sous le champ libre de tous les sites (§ 5) | `Formulaire.tsx`, `formulaire.css`, `textes.ts` dans `src/components/socle/`, `scripts/garde-socle-v2.mjs`, `scripts/socle-manifeste.json` ; ces trois sites : la ligne `cles` de `formulaire.ts` |
+| 23.12.2026 | odeur de gaz : consigne commune (§ 7) et règle « gaz » de la garde commune (§ 14) | `src/components/socle/consignes.ts` (nouveau), à importer à la place de la phrase du site ; `scripts/garde-promesses-commune.mjs`, `scripts/socle-manifeste.json` |

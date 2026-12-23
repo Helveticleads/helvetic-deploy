@@ -10,7 +10,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { AVIS, REGLES, controlerPromesses, promesses } from "./garde-promesses.mjs";
+import { AVIS, REGLES, controlerPromesses, promesses, gestesGaz } from "./garde-promesses.mjs";
 
 const garde = path.join(path.dirname(fileURLToPath(import.meta.url)), "garde-promesses.mjs");
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "preuve-promesses-"));
@@ -191,6 +191,51 @@ const s = controlerPromesses(js, { scripts: true });
 dire(s.refus.length === 0 && s.scripts.length === 2 && s.scripts.some((x) => x.regle === "disponibilite") && s.scripts.some((x) => x.regle === "reponse"), "avis  --scripts : disponibilite et delai dans le JavaScript, le prix non", s.scripts.map((x) => x.phrase).join(" | "));
 dire(controlerPromesses(js).scripts.length === 0, "vert  sans --scripts, le JavaScript n'est pas lu");
 dire(lancer([js, "--scripts"]).status === 0, "vert  --scripts n'arrete jamais le build");
+
+/* 6. L'odeur de gaz : un passage entier, dans les deux langues. */
+const CONSIGNE = { fr: "Odeur de gaz : n'allumez rien, ne touchez à aucun interrupteur ni à une sonnette, ne téléphonez pas à l'intérieur. Ouvrez les fenêtres en passant, sortez avec tout le monde, puis appelez de dehors le 118 ou votre service du gaz.", de: "Gasgeruch: nichts anzünden, keinen Schalter und keine Klingel betätigen, drinnen nicht telefonieren. Fenster auf, alle hinaus. Wählen Sie erst draussen 118 oder den Pikettdienst Ihres Gasversorgers." };
+const gaz = (...t) => gestesGaz(t);
+for (const [geste, ...t] of [
+  ["fermer", "Odeur de gaz : n'actionnez aucun interrupteur, fermez le robinet de gaz si vous pouvez l'atteindre sans risque, puis sortez."],
+  ["fermer", "Toute odeur de gaz associée à un bruit = urgence absolue, couper le gaz et contacter les services d'urgence."],
+  ["fermer", "Odeur de gaz (dans ce cas, coupez l'arrivée si possible et décrivez la situation via le formulaire en priorité)"],
+  ["fermer", "Que faire en cas d'odeur de gaz ?", "Restez calme.", "Fermez la vanne de gaz."],
+  ["fermer", "Vous sentez une odeur de gaz. Sans attendre, fermez le gaz et sortez."],
+  ["fermer", "Gas riecht, was tun?", "Gashahn schliessen, dann hinaus."],
+  ["fermer", "Bei Gasgeruch Hahn schliessen, Feuerwehr 118."],
+  ["fermer", "Es riecht nach Gas.", "Drehen Sie das Gas ab."],
+  ["fermer", "Bei Gasgeruch die Gaszufuhr sofort unterbrechen."],
+  ["fermer", "Gasgeruch: das Hauptventil zudrehen."],
+  ["fermer", "Bei Gasgeruch zuerst Gas abdrehen."],
+  ["aerer", "Odeur de gaz : ouvrez portes et fenêtres, puis sortez."],
+  ["aerer", "En cas de fuite de gaz, aérez la pièce."],
+  ["aerer", "Gasgeruch: Fenster und Türen öffnen, 118."],
+  ["aerer", "Bei Gasgeruch gut lüften."],
+  ["voisins", "Odeur de gaz : sortez.", "Frappez chez les voisins en descendant."],
+  ["voisins", "Bei Gasgeruch hinaus. Klopfen Sie bei den Nachbarn."],
+]) {
+  const r = gaz(...t);
+  dire(r.length > 0 && r[0].regle === "gaz" && r[0].geste === geste, `rouge gaz ${geste}`, r.length ? r[0].extrait : t.join(" "));
+}
+for (const t of [
+  [CONSIGNE.fr], [CONSIGNE.de], ["Was tun bei Gasgeruch?", CONSIGNE.de], ["Odeur de gaz : les bons réflexes", CONSIGNE.fr],
+  ["Fermez le robinet de gaz avant l'entretien de la chaudière."], ["Vor dem Ausbau den Gashahn schliessen."], ["Le professionnel vérifie la vanne de gaz."],
+  ["Odeur de gaz : ne cherchez pas à fermer le robinet, sortez."], ["Bei Gasgeruch keinen Gashahn suchen oder schliessen."], ["Bei Gasgeruch nicht bei den Nachbarn klingeln."],
+  ["Odeur de gaz : sortez et appelez le 118.", "Une fuite d'eau ?", "Fermez la vanne générale."], ["Odeur de gaz : sortez.", "Eau sur une prise : fermez la porte."],
+  ["Une odeur de gaz d'égout ? Versez de l'eau dans le siphon et aérez."], ["Gasgeruch: hinaus und 118. Die Feuerwehr wird den Gashahn schliessen."],
+  ["Odeur de gaz : sortez.", "Après l'appel, fermez la porte et attendez votre service du gaz."], ["Bei Gasgeruch das Gebäude verlassen und von draussen den Gasversorger alarmieren."],
+]) dire(gaz(...t).length === 0, "vert  gaz", gaz(...t)[0]?.phrase ?? t[0].slice(0, 70));
+const pageGaz = (lang, corps, tete = "") => controlerPromesses(site({ "/": { lang, corps, tete } })).refus.filter((x) => x.regle === "gaz");
+dire(pageGaz("fr-CH", "<h2>Odeur de gaz</h2><ol><li>Sortez.</li><li>Fermez le <strong>robinet de gaz</strong>.</li></ol>").length === 1, "rouge gaz, une liste dans une page");
+dire(pageGaz("de-CH", "<p>Gut.</p>", LD({ "@type": "Question", name: "Was bei Gasgeruch?", acceptedAnswer: { text: "Fenster öffnen, Hahn schliessen, 118." } })).length === 1, "rouge gaz, reponse de FAQ dans les donnees structurees");
+dire(pageGaz("fr-CH", `<h2>Odeur de gaz</h2><p>${CONSIGNE.fr}</p>`).length === 0 && pageGaz("de-CH", `<p>${CONSIGNE.de}</p>`).length === 0, "vert  gaz, la consigne commune dans une page");
+const fiches = path.join(tmp, "textes");
+fs.mkdirSync(path.join(fiches, "villes"), { recursive: true });
+fs.writeFileSync(path.join(fiches, "villes/bien.md"), `**Es riecht nach Gas. Was tun?**\n${CONSIGNE.de}\n`);
+dire(lancer(["--gaz", fiches]).status === 0, "vert  --gaz, une fiche de ville juste");
+fs.writeFileSync(path.join(fiches, "villes/mal.json"), JSON.stringify({ q: "Odeur de gaz ?", r: "Aérez puis fermez le gaz." }));
+dire(lancer(["--gaz", fiches]).status === 1 && /villes\/mal\.json/.test(lancer(["--gaz", fiches]).stderr), "rouge --gaz, une fiche de ville fausse");
+dire(lancer(["--gaz", path.join(tmp, "absent")]).status === 1, "rouge --gaz, dossier absent");
 
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log(rates ? `\nPREUVE_PROMESSES_FAIL ${rates}` : `\nPREUVE_PROMESSES_OK ${REGLES.length} motifs, francais et allemand`);
