@@ -35,7 +35,7 @@ const V2 = [
   "src/components/socle/textes.ts",
 ];
 /* Tenus identiques quand le site les a ; un site sans l'espace fine n'en a pas besoin. */
-const FACULTATIFS = ["src/lib/fine.ts", "src/lib/fine-jsx/jsx-runtime.ts", "src/lib/fine-jsx/jsx-dev-runtime.ts"];
+const FACULTATIFS = ["src/components/socle/Tableau.tsx", "src/components/socle/tableau.css", "src/lib/fine.ts", "src/lib/fine-jsx/jsx-runtime.ts", "src/lib/fine-jsx/jsx-dev-runtime.ts"];
 const GARDES = [
   ["verifier-v2.mjs", "garde-socle-v2.mjs"],
   ["garde-liens.mjs", "garde-liens.mjs"],

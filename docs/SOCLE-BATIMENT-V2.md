@@ -277,6 +277,14 @@ jour sur les autres.
 mêmes partout : `import { CONSIGNES } from "@/components/socle/consignes"`, puis
 `CONSIGNES.gaz`. Un site ne les réécrit pas. Première phrase : l'odeur de gaz.
 
+### Les tableaux
+
+`import { Tableau } from "@/components/socle/Tableau"`, puis
+`<Tableau titre="..." entetes={[...]} lignes={[[...], ...]} />`. Au téléphone, chaque
+ligne devient une carte et l'en-tête revient devant chaque valeur ; dès 768 px, un
+tableau, ou dès 1024 px s'il a plus de quatre colonnes. Facultatif : un site dont le
+tableau fait déjà des cartes le garde. Remplacer tout `<table>` qui défile de côté.
+
 ### Les contours des cantons
 
 `src/components/socle/cantons.svg` : les 26 cantons, un `<symbol>` chacun, en
@@ -637,3 +645,4 @@ plus simple est de relancer `poser-v2.mjs` : il ne remplace que ces fichiers.
 | 23.12.2026 | champ « Précisions » chez vitrerie, plomberie et isolation ; phrase sous le champ libre de tous les sites (§ 5) | `Formulaire.tsx`, `formulaire.css`, `textes.ts` dans `src/components/socle/`, `scripts/garde-socle-v2.mjs`, `scripts/socle-manifeste.json` ; ces trois sites : la ligne `cles` de `formulaire.ts` |
 | 23.12.2026 | odeur de gaz : consigne commune (§ 7) et règle « gaz » de la garde commune (§ 14) | `src/components/socle/consignes.ts` (nouveau), à importer à la place de la phrase du site ; `scripts/garde-promesses-commune.mjs`, `scripts/socle-manifeste.json` |
 | 23.12.2026 | menu : une seule entrée active, celle de l'adresse, à défaut celle qui contient le lien ; un seul trait à la fois ; refus 19 ; sur ordinateur, les groupes prennent toute la largeur jusqu'à l'encadré d'urgence | `src/components/layout/Header.tsx`, `src/components/socle/socle-v2.css`, `scripts/garde-socle-v2.mjs`, `scripts/socle-manifeste.json` ; retirer du site une règle qui masque le trait d'une famille sans lien `aria-current` : elle masquerait le seul trait |
+| 23.12.2026 | tableaux : au téléphone, une carte par ligne (§ 7) | `src/components/socle/Tableau.tsx` et `src/components/socle/tableau.css` (nouveaux, facultatifs), à la place des `<table>` coupés à droite ; `scripts/socle-manifeste.json` |

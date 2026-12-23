@@ -1,0 +1,128 @@
+/* SOCLE BATIMENT V2 : Tableau.tsx. Des cartes d'abord, un tableau des que la place y est. */
+.s2-tableau,
+.s2-tableau > tbody,
+.s2-tableau tr,
+.s2-tableau :is(th, td) {
+  display: block;
+  text-align: left;
+}
+.s2-tableau {
+  width: 100%;
+  line-height: 1.5;
+  overflow-wrap: break-word;
+}
+.s2-tableau > thead,
+.s2-tableau-cache {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.s2-tableau > tbody > tr {
+  padding: 1rem;
+  border: 1px solid var(--socle-trait);
+  border-radius: var(--socle-rayon);
+}
+.s2-tableau > tbody > tr + tr {
+  margin-top: 0.75rem;
+}
+.s2-tableau tbody th {
+  font-family: var(--socle-police-titre);
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.s2-tableau td {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 1rem;
+  padding-top: 0.5rem;
+}
+/* Une valeur sans en-tete prend toute la ligne. */
+.s2-tableau td > span:only-child {
+  grid-column: 1 / -1;
+}
+.s2-tableau-tete {
+  color: var(--socle-texte-doux);
+}
+@media (width >= 48rem) {
+  /* Le tableau perd sa bordure de carte. */
+  .s2-tableau:not([data-large]) > tbody > tr {
+    margin: 0;
+    border: 0;
+  }
+  .s2-tableau:not([data-large]) {
+    display: table;
+    border-collapse: collapse;
+  }
+  .s2-tableau:not([data-large]) > thead {
+    display: table-header-group;
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+  }
+  .s2-tableau:not([data-large]) > tbody {
+    display: table-row-group;
+  }
+  .s2-tableau:not([data-large]) tr {
+    display: table-row;
+  }
+  .s2-tableau:not([data-large]) :is(th, td) {
+    display: table-cell;
+    padding: 0.875rem 1.25rem 0.875rem 0;
+    border-bottom: 1px solid var(--socle-trait);
+    vertical-align: top;
+  }
+  .s2-tableau:not([data-large]) thead :is(th, td) {
+    border-bottom: 3px solid var(--socle-caractere);
+    font-weight: 600;
+  }
+  .s2-tableau:not([data-large]) tbody th {
+    font-size: 1rem;
+  }
+  .s2-tableau:not([data-large]) .s2-tableau-tete {
+    display: none;
+  }
+}
+/* Plus de quatre colonnes : des cartes jusqu'a l'ordinateur. */
+@media (width >= 64rem) {
+  .s2-tableau[data-large] > tbody > tr {
+    margin: 0;
+    border: 0;
+  }
+  .s2-tableau[data-large] {
+    display: table;
+    border-collapse: collapse;
+  }
+  .s2-tableau[data-large] > thead {
+    display: table-header-group;
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+  }
+  .s2-tableau[data-large] > tbody {
+    display: table-row-group;
+  }
+  .s2-tableau[data-large] tr {
+    display: table-row;
+  }
+  .s2-tableau[data-large] :is(th, td) {
+    display: table-cell;
+    padding: 0.875rem 1.25rem 0.875rem 0;
+    border-bottom: 1px solid var(--socle-trait);
+    vertical-align: top;
+  }
+  .s2-tableau[data-large] thead :is(th, td) {
+    border-bottom: 3px solid var(--socle-caractere);
+    font-weight: 600;
+  }
+  .s2-tableau[data-large] tbody th {
+    font-size: 1rem;
+  }
+  .s2-tableau[data-large] .s2-tableau-tete {
+    display: none;
+  }
+}

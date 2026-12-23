@@ -125,6 +125,18 @@
       "empreinte": "2634ded6729ad6686eef3fe3f736b28c92286f6efcc4083e708e3692d94009e5"
     },
     {
+      "source": "src/components/socle/Tableau.tsx",
+      "chemin": "src/components/socle/Tableau.tsx",
+      "optionnel": true,
+      "empreinte": "4423587ef19f98b88933ee14984c90a7a2def6cc0e3cddf8c66ef6554b7c4488"
+    },
+    {
+      "source": "src/components/socle/tableau.css",
+      "chemin": "src/components/socle/tableau.css",
+      "optionnel": true,
+      "empreinte": "b5be54cec515e801a70277f0174b05b8c7e6012076d80b80c0bd03a0108c54f6"
+    },
+    {
       "source": "src/lib/fine.ts",
       "chemin": "src/lib/fine.ts",
       "optionnel": true,
