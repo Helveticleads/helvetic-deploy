@@ -59,6 +59,9 @@
   margin: 0.25rem 0 0.875rem;
   color: var(--socle-form-doux);
 }
+.f2-aide-champ {
+  margin-bottom: 0;
+}
 .f2-choix {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

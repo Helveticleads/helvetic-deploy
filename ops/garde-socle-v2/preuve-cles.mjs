@@ -7,6 +7,8 @@
  * corps enregistres : 65 envois d'accueil des huit sites de la vague 1, rejoues
  * dans un navigateur le 23.12.2026, et, rejoues dans Node le meme jour, les 8
  * d'isolation, les 8 de toiture et les 9 de dachdecker ; tous identiques.
+ * vitrerie, plomberie et isolation ont en plus un champ libre facultatif (accord
+ * de Frederic, 23.12.2026) : vide, l'envoi est celui d'avant.
  * daemmung : lu dans son code, sans corps enregistre. Aucune coordonnee reelle : le depot est public.
  *
  *   node ops/garde-socle-v2/preuve-cles.mjs      (Node 22.18 ou plus)
@@ -29,13 +31,13 @@ const marque = "[Installation: i]";
 const ATTENDUS = {
   "helvetique-assainissement.ch": [{ prenom: "P", ville: "Ville", message: `${marque}  libre `, ...deux, rappelSouhaite: true }, { message: marque }],
   "helvetic-rohrreinigung.ch": [{ prenom: "P", ville: "Ville", message: "libre", ...trois, rappelSouhaite: true }, { message: undefined, ...deux }],
-  "helvetique-vitrerie.ch": [{ ville: "Ville", message: marque, ...deux }, { message: marque }],
+  "helvetique-vitrerie.ch": [{ ville: "Ville", message: `${marque} libre`, ...deux }, { message: marque }],
   "helvetic-glaserei.ch": [{ ville: "Ville", message: " libre ", ...trois }, { message: undefined, ...deux }],
   "helvetique-ramonage.ch": [{ prenom: "P", ville: "Ville", message: " libre ", ...deux }, { message: "" }],
   "helvetic-kaminfeger.ch": [{ prenom: "P", ville: " Ville ", message: " libre ", ...trois }, { message: undefined, ...deux }],
-  "helvetique-plomberie.ch": [{ ville: "Ville", message: marque, ...deux }, { message: marque }],
+  "helvetique-plomberie.ch": [{ ville: "Ville", message: `${marque} libre`, ...deux }, { message: marque }],
   "helvetic-sanitaer.ch": [{ ville: " Ville ", message: " libre ", ...trois }, { message: undefined, ...deux }],
-  "helvetique-isolation.ch": [{ prenom: "P", ville: "Ville", message: marque, ...deux }, { message: marque }],
+  "helvetique-isolation.ch": [{ prenom: "P", ville: "Ville", message: `${marque} libre`, ...deux }, { message: marque }],
   "helvetic-daemmung.ch": [{ prenom: "P", ville: " Ville ", message: " libre ", ...trois }, { message: undefined, ...deux }],
   "helvetique-toiture.ch": [{ prenom: "P", ville: "Ville", message: `${marque}  libre `, ...deux }, { message: marque }],
   "helvetic-dachdecker.ch": [{ prenom: "P", ville: " Ville ", message: "libre", ...trois }, { message: undefined, ...deux }],

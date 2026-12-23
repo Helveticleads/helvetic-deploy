@@ -149,13 +149,13 @@ retire ni ne se renomme. Relevé dans le code des 12 formulaires et comparé à 
 |---|---|---|---|---|---|---|---|---|
 | assainissement | prenom-nom | installation, profil | absente | toujours | nettoyee | installation-et-libre | absent | `telephoneMin: 10` |
 | rohrreinigung | prenom-nom | installation, profil, adresse | absente | toujours | nettoyee | libre | absent | `messageNettoye`, `telephoneMin: 10` |
-| vitrerie | un-champ | installation, profil | absente | absent | nettoyee | installation | absent | |
+| vitrerie | un-champ | installation, profil | absente | absent | nettoyee | installation-et-libre | absent | `messageNettoye` |
 | glaserei | un-champ | installation, profil, adresse | absente | absent | nettoyee | libre | absent | |
 | ramonage | prenom-nom | installation, profil | absente | absent | nettoyee | libre | **vide** | |
 | kaminfeger | prenom-nom | installation, profil, adresse | absente | absent | **telle-quelle** | libre | absent | |
-| plomberie | un-champ | installation, profil | **vide** | absent | nettoyee | installation | absent | |
+| plomberie | un-champ | installation, profil | **vide** | absent | nettoyee | installation-et-libre | absent | `messageNettoye` |
 | sanitaer | un-champ | installation, profil, adresse | absente | lien-de-rappel | **telle-quelle** | libre | absent | |
-| isolation | prenom-nom | installation, profil | absente | absent | nettoyee | installation | absent | |
+| isolation | prenom-nom | installation, profil | absente | absent | nettoyee | installation-et-libre | absent | `messageNettoye` |
 | daemmung (code lu, sans corps enregistré) | prenom-nom | installation, profil, adresse | absente | absent | **telle-quelle** | libre | absent | |
 | toiture | prenom-nom | installation, profil | absente | absent | nettoyee | installation-et-libre | absent | |
 | dachdecker | prenom-nom | installation, profil, adresse | absente | absent | **telle-quelle** | libre | absent | `messageNettoye` |
@@ -163,6 +163,14 @@ retire ni ne se renomme. Relevé dans le code des 12 formulaires et comparé à 
 - `ville` n'a que deux cas : la saisie sans ses espaces de bord, ou telle quelle.
 - « installation » dans `message` : `[Installation: <valeur>]`, suivi du texte libre
   dans la forme « installation-et-libre ».
+- Vitrerie, plomberie et isolation n'avaient pas de champ libre. Accord de Frédéric
+  du 23.12.2026 : un champ facultatif « Précisions ». Dans leur `formulaire.ts` :
+  `message: "installation-et-libre", messageNettoye: true`. Vide, l'envoi est celui
+  d'avant ; rempli, son texte suit `[Installation: ...]` dans `message`. Aucune clé
+  de plus.
+- Sous le champ libre de tous les sites, une phrase du socle, lue par les lecteurs
+  d'écran : « N'écrivez pas de code d'entrée ni quand le logement est vide. »,
+  « Schreiben Sie keinen Türcode und nicht, wann die Wohnung leer steht. »
 - Les valeurs des choix (`valeur`) restent celles d'aujourd'hui ; seuls les
   libellés affichés sont au goût du site.
 - **Un site de plus** : relever d'abord les corps que son formulaire envoie, puis
@@ -613,3 +621,4 @@ plus simple est de relancer `poser-v2.mjs` : il ne remplace que ces fichiers.
 | 23.12.2026 | refus 15, un mot plus large que son bouton (§ 9) | les mêmes gardes ; écrire `\u00AD` dans `formulaire.ts` là où la garde le dit |
 | 23.12.2026 | contours des 26 cantons, un seul jeu (§ 7) | `src/components/socle/cantons.svg` ; « © swisstopo » dans les mentions légales du site qui s'en sert |
 | 23.12.2026 | refus 16, la source des contours (§ 7) | `scripts/garde-socle-v2.mjs`, `scripts/socle-manifeste.json` ; la ligne dans les pages légales |
+| 23.12.2026 | champ « Précisions » chez vitrerie, plomberie et isolation ; phrase sous le champ libre de tous les sites (§ 5) | `Formulaire.tsx`, `formulaire.css`, `textes.ts` dans `src/components/socle/`, `scripts/garde-socle-v2.mjs`, `scripts/socle-manifeste.json` ; ces trois sites : la ligne `cles` de `formulaire.ts` |

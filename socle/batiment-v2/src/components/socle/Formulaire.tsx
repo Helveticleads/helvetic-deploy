@@ -183,6 +183,7 @@ export function Formulaire({ choix, className }: { choix?: ReponsesFormulaire; c
         <textarea
           className="f2-champ"
           rows={3}
+          aria-describedby={`${id}-message-aide`}
           value={contact.message}
           onChange={(e) => setContact((c) => ({ ...c, message: e.target.value }))}
         />
@@ -295,7 +296,15 @@ export function Formulaire({ choix, className }: { choix?: ReponsesFormulaire; c
                 {champ("telephone", T.telephone, { type: "tel", requis: true, auto: "tel" })}
                 {champ("email", T.email, { type: "email", auto: "email" })}
                 {cles.stepAnswers.includes("adresse") ? champ("adresse", T.adresse, { auto: "street-address" }) : null}
-                {cles.message === "installation" ? null : champ("message", T.message)}
+                {cles.message === "installation" ? null : (
+                  <div>
+                    {champ("message", T.message)}
+                    {/* Hors du <label> : lue apres le nom du champ, pas dedans. Toujours la : rien ne bouge. */}
+                    <p id={`${id}-message-aide`} className="f2-aide f2-aide-champ">
+                      {T.messageAide}
+                    </p>
+                  </div>
+                )}
                 <div className="f2-consent">
                   <BlocConsentement
                     consent={consent}
