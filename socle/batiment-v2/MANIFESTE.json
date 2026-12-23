@@ -97,7 +97,7 @@
     {
       "source": "src/components/socle/consignes.ts",
       "chemin": "src/components/socle/consignes.ts",
-      "empreinte": "0af7cc67b63b446075ebf89f7518e26ced8118befad38fd10cd008fb9eb9d2b9"
+      "empreinte": "cd4fd43c5338ee119354823b44946c7e40fb5a2da0744a6f243845b783b16f09"
     },
     {
       "source": "src/components/socle/contrat.ts",
@@ -192,7 +192,7 @@
     {
       "source": "../../ops/garde-socle-v2/garde-promesses.mjs",
       "chemin": "scripts/garde-promesses-commune.mjs",
-      "empreinte": "6ec91ccdb7878e4a2498d3f2f736e037acdb24cf503ce5c32ee9351d5a9987bd"
+      "empreinte": "a2ef5af17173942f474713aa727047a43472614174e2d8da544fb51f180f21e3"
     }
   ]
 }

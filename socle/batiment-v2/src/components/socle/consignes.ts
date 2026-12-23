@@ -9,10 +9,10 @@ import { LANGUE } from "@/components/socle/textes";
 
 export const CONSIGNES = {
   fr: {
-    /* 23.12.2026 */
-    gaz: "Odeur de gaz : n'allumez rien, ne touchez à aucun interrupteur ni à une sonnette, ne téléphonez pas à l'intérieur. Ouvrez les fenêtres en passant, sortez avec tout le monde, puis appelez de dehors le 118 ou votre service du gaz.",
+    /* 23.12.2026, 21 h : on sort d'abord, sans ouvrir de fenetre. */
+    gaz: "Odeur de gaz : sortez tous tout de suite, sans ouvrir de fenêtre. N'allumez rien, ne touchez à aucun interrupteur ni à une sonnette, ne téléphonez pas à l'intérieur. Une fois dehors, appelez le 118, puis votre service du gaz.",
   },
   de: {
-    gaz: "Gasgeruch: nichts anzünden, keinen Schalter und keine Klingel betätigen, drinnen nicht telefonieren. Fenster auf, alle hinaus. Wählen Sie erst draussen 118 oder den Pikettdienst Ihres Gasversorgers.",
+    gaz: "Gasgeruch: Gehen Sie alle hinaus, ohne ein Fenster zu öffnen. Zünden Sie nichts an, betätigen Sie keinen Schalter und keine Klingel, telefonieren Sie nicht im Haus. Wählen Sie draussen 118, danach Ihren Gasversorger.",
   },
 }[LANGUE];

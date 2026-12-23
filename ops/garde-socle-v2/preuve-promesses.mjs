@@ -210,7 +210,7 @@ dire(controlerPromesses(js).scripts.length === 0, "vert  sans --scripts, le Java
 dire(lancer([js, "--scripts"]).status === 0, "vert  --scripts n'arrete jamais le build");
 
 /* 6. L'odeur de gaz : un passage entier, dans les deux langues. */
-const CONSIGNE = { fr: "Odeur de gaz : n'allumez rien, ne touchez à aucun interrupteur ni à une sonnette, ne téléphonez pas à l'intérieur. Ouvrez les fenêtres en passant, sortez avec tout le monde, puis appelez de dehors le 118 ou votre service du gaz.", de: "Gasgeruch: nichts anzünden, keinen Schalter und keine Klingel betätigen, drinnen nicht telefonieren. Fenster auf, alle hinaus. Wählen Sie erst draussen 118 oder den Pikettdienst Ihres Gasversorgers." };
+const CONSIGNE = { fr: "Odeur de gaz : sortez tous tout de suite, sans ouvrir de fenêtre. N'allumez rien, ne touchez à aucun interrupteur ni à une sonnette, ne téléphonez pas à l'intérieur. Une fois dehors, appelez le 118, puis votre service du gaz.", de: "Gasgeruch: Gehen Sie alle hinaus, ohne ein Fenster zu öffnen. Zünden Sie nichts an, betätigen Sie keinen Schalter und keine Klingel, telefonieren Sie nicht im Haus. Wählen Sie draussen 118, danach Ihren Gasversorger." };
 const gaz = (...t) => gestesGaz(t);
 for (const [geste, ...t] of [
   ["fermer", "Odeur de gaz : n'actionnez aucun interrupteur, fermez le robinet de gaz si vous pouvez l'atteindre sans risque, puis sortez."],
@@ -225,6 +225,8 @@ for (const [geste, ...t] of [
   ["fermer", "Gasgeruch: das Hauptventil zudrehen."],
   ["fermer", "Bei Gasgeruch zuerst Gas abdrehen."],
   ["aerer", "Odeur de gaz : ouvrez portes et fenêtres, puis sortez."],
+  ["aerer", "Odeur de gaz : n'allumez rien, ne touchez à aucun interrupteur ni à une sonnette, ne téléphonez pas à l'intérieur. Ouvrez les fenêtres en passant, sortez avec tout le monde, puis appelez de dehors le 118 ou votre service du gaz."],
+  ["aerer", "Gasgeruch: nichts anzünden, keinen Schalter und keine Klingel betätigen, drinnen nicht telefonieren. Fenster auf, alle hinaus. Wählen Sie erst draussen 118 oder den Pikettdienst Ihres Gasversorgers."],
   ["aerer", "En cas de fuite de gaz, aérez la pièce."],
   ["aerer", "Gasgeruch: Fenster und Türen öffnen, 118."],
   ["aerer", "Bei Gasgeruch gut lüften."],
@@ -362,7 +364,7 @@ for (const t of [
   ["Alle hinaus, dann rufen Sie draussen die 118 …"],
   ["Gasgeruch: Kein Licht, keinen Schalter und"],
   ["Verlassen Sie das Haus und rufen Sie von draussen"  , "Verlassen Sie das Haus und rufen Sie von draussen 118 an."],
-  ["Ouvrez les fenêtres en passant, sortez avec tout le monde", "Ouvrez les fenêtres en passant, sortez avec tout le monde, puis appelez de dehors le 118."],
+  ["Une fois dehors, appelez le 118", "Une fois dehors, appelez le 118, puis votre service du gaz."],
 ]) dire(consignesCoupees(t).size === (t.length === 2 && /^Ouvrez/.test(t[0]) ? 0 : 1), /^Ouvrez/.test(t[0]) ? "vert  coupee, arret avant une virgule" : "rouge coupee", t[0]);
 for (const t of [
   [CONSIGNE.fr, CONSIGNE.de],

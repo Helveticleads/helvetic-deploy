@@ -30,7 +30,7 @@
  *                         n'y juge que le gaz, les flammes et le monoxyde
  *
  * Odeur de gaz : refuse, dans le meme passage, fermer un robinet ou couper le gaz,
- * aerer comme une tache a part, frapper chez les voisins, et renvoyer au formulaire
+ * ouvrir une fenetre, frapper chez les voisins, et renvoyer au formulaire
  * sans dire de sortir. La phrase commune passe. Flamme : refuse bougie, briquet ou
  * encens pour chercher un courant d'air ou un tirage. Monoxyde : un malaise pres d'un
  * appareil a combustion, ou un detecteur qui sonne, veut la sortie et le 144 ou le 118.
@@ -283,8 +283,8 @@ export function phrasesDePage(html) {
 
 /*
  * Decision de Frederic du 23.12.2026 : une seule consigne sur tout le parc. Pres
- * d'une odeur de gaz, rien ne fait fermer un robinet, aerer comme une tache a
- * part ni frapper chez les voisins : on sort, puis on appelle de dehors.
+ * d'une odeur de gaz, rien ne fait fermer un robinet, ouvrir une fenetre, meme en
+ * passant (21 h), ni frapper chez les voisins : on sort, puis on appelle de dehors.
  * Un texte technique qui ne parle ni d'odeur ni de fuite de gaz n'est pas juge.
  */
 const ODEUR = re("\\b(?:(?:odeurs?|fuites?|émanations?) (?:suspectes? )?de gaz|(?:sent|sens|sentez|sentir) (?:le|du) gaz)\\b(?! (?:d'(?:égouts?|échappement)|brûlés?|de (?:combustion|fumée)))|\\b(?:Gasgeruch\\p{L}*|Gasaustritt\\p{L}*|Gaslecks?|nach (?:Erd)?gas|austretendes Gas)\\b|\\bGas (?:riech\\p{L}*|tritt aus)");
@@ -307,8 +307,6 @@ const GESTES_GAZ = [
 const ROBINET_SEUL = re(`\\b${FERMER} (?:le |la |l'|votre )?${ORGANE}\\b|\\b(?:Haupt|Absperr)?(?:hahn|ventil)\\b[^.;!?]{0,20}\\b${SCHLIESSEN}|\\b(?:schliessen|drehen) Sie\\b[^.,;!?]{0,30}\\b(?:hahn|ventil)\\b`);
 const EAU = re("\\b(?:eau|\\p{L}*wasser\\p{L}*)\\b");
 const AUTRE_SUJET = re("\\b(?:monoxyde|fumées?|humidité|condensation|\\p{L}*monoxid|CO|Rauch\\p{L}*|Feuchtigkeit)\\b");
-/* La consigne commune ouvre les fenetres en sortant. */
-const EN_SORTANT = new RegExp(re("\\bouvrez les fenêtres en passant\\b|\\bFenster auf, alle hinaus\\b").source, "giu");
 const SANS_ATTENDRE = new RegExp(re("\\b(?:sans (?:attendre|tarder|délai)|ohne zu zögern|n'oubliez pas|vergessen Sie nicht)\\b").source, "giu");
 const PAR_UN_AUTRE = re("\\b(?:pompiers|distributeur|service du gaz|professionnel|Feuerwehr|Gasversorger|Pikettdienst|Fachperson|Fachbetrieb)\\b.*\\b(?:doi\\p{L}+|peu\\p{L}+|va|vont|vien\\p{L}+|wird|werden|darf|dürfen|muss|müssen|kann|können)\\b|\\b(?:laiss\\p{L}+|lassen Sie)\\b");
 const FORMULAIRE = re("\\b(?:formulaire|\\p{L}*formular\\p{L}*|en ligne|online|Anfrage)\\b");
@@ -335,7 +333,7 @@ export function gestesGaz(textes) {
       if (j < i && n !== odeur.n) continue;
       if (j > i && n !== odeur.n && phrase.endsWith("?")) break; /* la question suivante */
       if (phrase.endsWith("?") || (j !== i && AUTRE_SUJET.test(phrase))) continue;
-      const p = phrase.replace(EN_SORTANT, " ").replace(SANS_ATTENDRE, " ");
+      const p = phrase.replace(SANS_ATTENDRE, " ");
       const motifs = n === odeur.n && !EAU.test(p) ? [...GESTES_GAZ, ["fermer", ROBINET_SEUL]] : GESTES_GAZ;
       for (const [geste, motif] of motifs) {
         const m = p.match(motif);

@@ -630,8 +630,8 @@ node scripts/garde-promesses-commune.mjs dist/public
   photo à la demande. Juste : l'interdire, et les photos pour la commune, la
   gérance ou l'assurance.
 - **Odeur de gaz**, règle « gaz » : dans le même passage, question et réponse
-  comprises, rien ne fait fermer un robinet ou couper le gaz, aérer comme une tâche
-  à part, ni frapper chez les voisins. « Hahn schliessen » compte aussi, sans le mot
+  comprises, rien ne fait fermer un robinet ou couper le gaz, ouvrir une
+  fenêtre, même en passant, ni frapper chez les voisins. « Hahn schliessen » compte aussi, sans le mot
   gaz. Renvoyer l'odeur au formulaire sans dire de sortir est refusé aussi. Juste :
   la consigne commune, une interdiction, et un texte technique sans
   odeur ni fuite de gaz. Pour des textes hors du site, une fiche ou un dossier :
@@ -715,6 +715,7 @@ plus simple est de relancer `poser-v2.mjs` : il ne remplace que ces fichiers.
 | 23.12.2026 | menu : une seule entrée active, celle de l'adresse, à défaut celle qui contient le lien ; un seul trait à la fois ; refus 19 ; sur ordinateur, les groupes prennent toute la largeur jusqu'à l'encadré d'urgence | `src/components/layout/Header.tsx`, `src/components/socle/socle-v2.css`, `scripts/garde-socle-v2.mjs`, `scripts/socle-manifeste.json` ; retirer du site une règle qui masque le trait d'une famille sans lien `aria-current` : elle masquerait le seul trait |
 | 23.12.2026 | tableaux : au téléphone, une carte par ligne (§ 7) | `src/components/socle/Tableau.tsx` et `src/components/socle/tableau.css` (nouveaux, facultatifs), à la place des `<table>` coupés à droite ; `scripts/socle-manifeste.json` |
 | 23.12.2026 | garde commune : odeur de gaz renvoyée au formulaire, flamme pour chercher l'air (§ 14) | `scripts/garde-promesses-commune.mjs`, `scripts/socle-manifeste.json` |
+| 23.12.2026, 21 h | odeur de gaz : on sort d'abord, sans ouvrir de fenêtre ; l'ancienne phrase est refusée (§ 7 et 14) | `src/components/socle/consignes.ts`, `scripts/garde-promesses-commune.mjs`, `scripts/socle-manifeste.json` ; remplacer la phrase recopiée dans les textes du site |
 | 23.12.2026 | garde commune : avis « feu », l'ordre de sortir et l'escalier enfumé (§ 14) | `scripts/garde-promesses-commune.mjs`, `scripts/socle-manifeste.json` |
 | 23.12.2026 | garde commune : monoxyde, sortir et le numéro (§ 14) | `scripts/garde-promesses-commune.mjs`, `scripts/socle-manifeste.json` |
 | 23.12.2026 | garde commune : consigne de sécurité coupée dans un résumé (§ 14) | `scripts/garde-promesses-commune.mjs`, `scripts/socle-manifeste.json` |
