@@ -235,6 +235,23 @@ export async function contrastes(racine, domaine) {
   return lus.filter((x) => x && x[2] < LIMITES.contraste).map(([t, f, c]) => ({ refus: t === "menu-actif", dit: `--socle-${t} sur --socle-${f} : contraste ${(Math.floor(c * 100) / 100).toFixed(2)}, ${LIMITES.contraste} au moins` }));
 }
 
+/**
+ * Les redirections qui menent a une adresse elle-meme redirigee ou fusionnee :
+ * deux sauts pour le visiteur et pour Google. Un avis, avec la cible finale.
+ * `table` : Map(ancienne -> cible), chemins sans « / » final.
+ */
+export function doublesSauts(table) {
+  const out = [];
+  for (const [de, vers] of table) {
+    if (vers === de || !table.has(vers) || table.get(vers) === vers) continue;
+    const vus = new Set([de]);
+    let fin = vers;
+    while (table.has(fin) && table.get(fin) !== fin && !vus.has(fin)) { vus.add(fin); fin = table.get(fin); }
+    out.push(vus.has(fin) ? `double saut : ${de} mene a ${vers}, et la suite tourne en rond` : `double saut : ${de} mene a ${vers}, elle-meme redirigee ou fusionnee ; ecrire la cible finale ${fin}`);
+  }
+  return out;
+}
+
 export async function verifierPages(dossier, { redirections = [], fusionnees = new Map(), js = true, parGabarit = 5 } = {}) {
   const racine = path.resolve(dossier);
   const pages = pagesHtml(racine);
@@ -310,7 +327,9 @@ export async function verifierPages(dossier, { redirections = [], fusionnees = n
     const liees = new Set(fs.existsSync(rubrique) ? liensDe(lire(rubrique)).map((l) => chemin(l.href)) : []);
     for (const c of filles) if (!auMenu.has(c) && !liees.has(c) && !fusions.has(sansHtml(c))) defauts.push(`3:${c} n'est ni dans le menu ni dans sa rubrique ${base}`);
   }
-  const avis = [];
+  const interne = (h) => { try { return new URL(h, `https://${domaine}`).hostname.replace(/^www\./, "") === domaine; } catch { return false; } };
+  const sauts = redirections.flatMap((r) => [...r.exactes]).filter(([, vers]) => interne(vers)).map(([de, vers]) => [chemin(de), chemin(vers)]);
+  const avis = doublesSauts(new Map([...sauts, ...fusions]));
   if (fusions.size > 0) {
     const servies = new Set(pages.map((p) => sansHtml(chemin(adresse(p)))));
     const plan = fs.readdirSync(racine, { recursive: true }).filter((f) => f.endsWith(".xml"))

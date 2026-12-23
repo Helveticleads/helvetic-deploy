@@ -324,6 +324,9 @@ node ./scripts/garde-socle.mjs && node ./scripts/garde-socle-v2.mjs && ... && no
 }
 ```
 
+- Double saut : une ligne de `redirections` ou de `fusions` qui mène à une adresse
+  elle-même redirigée ou fusionnée donne un avis, avec la cible finale à écrire. Le
+  build continue.
 - Refus 11 : caractères réels, entités décodées. Une page `noindex` n'est tenue
   qu'au maximum. La garde plus stricte d'un site reste.
 
@@ -516,3 +519,4 @@ plus simple est de relancer `poser-v2.mjs` : il ne remplace que ces fichiers.
 |---|---|---|
 | 23.12.2026 | refus 3 : liste des pages fusionnées, table `fusions` de `scripts/redirections-declarees.json` (§ 9). Un site sans page fusionnée n'a rien à écrire | `scripts/garde-socle-v2.mjs`, `scripts/garde-liens.mjs`, `scripts/socle-manifeste.json` |
 | 23.12.2026 | refus 8 : isolation entre dans `CLES_SITES` (§ 5) | `scripts/garde-socle-v2.mjs`, `scripts/socle-manifeste.json` ; seulement isolation |
+| 23.12.2026 | avis sur les redirections en double saut (§ 9) | les deux mêmes fichiers |

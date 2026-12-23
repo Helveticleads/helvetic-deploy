@@ -108,6 +108,20 @@ rouge("3 fusion : ancienne adresse disparue", await fusion(undefined, { "/servic
 rouge("3 fusion : encore dans le plan du site", await fusion(undefined, undefined, ["services/trois/"]), /^3:page fusionnee \/services\/trois : .*plan du site/);
 rouge("3 fusion : un lien dans une page", await fusion((m) => { m.corps.faq = '<a href="/services/trois/">Trois</a>'; }), /^3:lien vers la page fusionnee \/services\/trois\/ \(viser \/services\/deux\) : 1 lien/);
 rouge("3 fusion : un lien dans le menu", await fusion((m) => { m.familles[0].groupes[0].push(lien("/services/trois/", "Trois")); }), /^3:lien vers la page fusionnee/);
+/* Double saut : un avis, jamais un refus. */
+const avisSaut = async (redirections, fusions = {}) => {
+  const f = path.join(tmp, "sauts.json");
+  fs.writeFileSync(f, JSON.stringify({ redirections, fusions }));
+  const { defauts, avis } = await verifierPages(construire(MODELE()), { js: false, redirections: [lireRedirections(f)], fusionnees: lireFusions(f) });
+  return { refus: defauts.filter((d) => !/^3:page fusionnee/.test(d)), avis: avis.filter((a) => /^double saut/.test(a)) };
+};
+const versFusion = await avisSaut({ "/vieux/": "/services/trois/" }, { "/services/trois/": "/services/deux/" });
+dire(versFusion.avis.length === 1 && /\/vieux mene a \/services\/trois, .*finale \/services\/deux$/.test(versFusion.avis[0]), "avis  redirection vers une page fusionnee, cible finale donnee", versFusion.avis[0]);
+const troisSauts = await avisSaut({ "/a": "/b/", "/b": "/c/", "/c": "https://" + D + "/tarifs/" });
+dire(troisSauts.refus.length === 0 && troisSauts.avis.length === 2 && troisSauts.avis.every((a) => /finale \/tarifs$/.test(a)), "avis  redirections en chaine, aucun refus", troisSauts.avis[0]);
+dire(/tourne en rond/.test((await avisSaut({ "/a": "/b", "/b": "/a" })).avis[0]), "avis  redirections en rond");
+dire((await avisSaut({ "/a": "/tarifs/", "/tarifs": "/tarifs/", "/b": "https://exemple.invalid/a" })).avis.length === 0, "vert  un seul saut, forme avec « / », autre site : aucun avis");
+
 if (avecJs) {
   const d = avec((m) => { m.corps.services = ""; m.script = 'setTimeout(()=>document.querySelector("main").insertAdjacentHTML("beforeend","<a href=/services/trois/>x</a>"),60)'; });
   rouge("3 fusion : un lien ajoute apres JavaScript", await garde(d, { js: true, parGabarit: 0, fusionnees: new Map([["/services/trois/", "/services/deux/"]]) }), /^3:lien vers la page fusionnee .*apres JavaScript/);
