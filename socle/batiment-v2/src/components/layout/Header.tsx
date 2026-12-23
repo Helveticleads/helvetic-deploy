@@ -72,6 +72,20 @@ function normaliserChemin(chemin: string): string {
   return sansParam === "/" ? "/" : sansParam.replace(/\/+$/, "");
 }
 
+/** La page visee ; rien pour une ancre, qui mene a un endroit d'une page et non a une page. */
+const pageVisee = (href: string) => (href.includes("#") ? undefined : normaliserChemin(href));
+
+/* Une seule famille est celle de la page : celle de son adresse, la plus precise
+ * d'abord ; a defaut, celle dont le menu contient son lien. */
+function familleActive(courant: string): FamillePrete | undefined {
+  const base = (f: FamillePrete) => pageVisee(f.href) ?? "";
+  const parAdresse = FAMILLES.filter((f) => base(f) && (courant === base(f) || courant.startsWith(`${base(f)}/`)));
+  return (
+    parAdresse.sort((a, b) => base(b).length - base(a).length)[0] ??
+    FAMILLES.find((f) => [...f.groupes, ...(f.urgence ? [f.urgence] : [])].some((g) => g.liens.some((l) => pageVisee(l.href) === courant)))
+  );
+}
+
 export function Header() {
   const [tiroir, setTiroir] = useState(false);
   const [ouverte, setOuverte] = useState<string | null>(null);
@@ -217,15 +231,8 @@ export function Header() {
     }
   };
 
-  const dansFamille = (f: FamillePrete) => {
-    const base = normaliserChemin(f.href);
-    return (
-      courant === base ||
-      courant.startsWith(`${base}/`) ||
-      [...f.groupes, ...(f.urgence ? [f.urgence] : [])].some((g) => g.liens.some((l) => normaliserChemin(l.href) === courant))
-    );
-  };
-  const page = (href: string) => (normaliserChemin(href) === courant ? "page" : undefined);
+  const active = familleActive(courant);
+  const page = (href: string) => (pageVisee(href) === courant ? "page" : undefined);
 
   return (
     <header ref={entete} className="s2-entete" data-tiroir={tiroir || undefined} onBlur={surSortie("entete")}>
@@ -268,7 +275,7 @@ export function Header() {
               <li
                 key={f.id}
                 className="s2-famille"
-                data-actif={dansFamille(f) || undefined}
+                data-actif={active === f || undefined}
                 data-ouverte={ouverte === f.id || undefined}
                 onPointerEnter={survol(aPanneau(f) ? f.id : null)}
                 onPointerLeave={survol(null)}

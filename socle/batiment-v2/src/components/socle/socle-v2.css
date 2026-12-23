@@ -412,6 +412,11 @@
   .s2-tete:hover::after {
     opacity: 1;
   }
+  /* Un seul trait : la famille ouverte, sinon la survolee, sinon celle de la page. */
+  .s2-familles:has(.s2-famille[data-ouverte]) .s2-famille:not([data-ouverte]) .s2-tete::after,
+  .s2-familles:not(:has(.s2-famille[data-ouverte])):has(.s2-tete:hover) .s2-tete:not(:hover)::after {
+    opacity: 0;
+  }
 
   .s2-panneau {
     position: absolute;
@@ -443,15 +448,27 @@
     gap: 1.25rem;
     padding: 1.25rem;
   }
+  /* Chaque rangee de groupes remplit la largeur, jusqu'a l'encadre d'urgence ; un
+   * groupe large range ses liens en colonnes. */
   .s2-groupes {
+    display: flex;
     flex: 1 1 0;
+    flex-wrap: wrap;
+    align-content: flex-start;
     min-width: 0;
-    columns: var(--socle-colonne) 4;
     column-gap: 1.25rem;
   }
   .s2-groupe {
-    break-inside: avoid;
+    flex: 1 1 var(--socle-colonne);
+    min-width: 0;
     padding-bottom: 1rem;
+  }
+  .s2-groupes > .s2-groupe > ul {
+    columns: var(--socle-colonne);
+    column-gap: 1.25rem;
+  }
+  .s2-groupes > .s2-groupe li {
+    break-inside: avoid;
   }
   .s2-groupe a {
     min-height: 2.25rem;
@@ -514,8 +531,8 @@
     order: -1;
   }
   /* Liste et apercu : la moitie droite montre ce que l'on survole. */
-  .s2-panneau[data-forme="liste-apercu"] .s2-groupes {
-    columns: var(--socle-colonne) 2;
+  .s2-panneau[data-forme="liste-apercu"] .s2-groupe {
+    flex-basis: 40%;
   }
   .s2-panneau:is([data-forme="photo-gauche"], [data-forme="liste-apercu"]) .s2-carte {
     flex: 0 0 18rem;

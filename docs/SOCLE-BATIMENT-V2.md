@@ -350,6 +350,7 @@ node ./scripts/garde-socle.mjs && node ./scripts/garde-socle-v2.mjs && ... && no
 | 14 | l'espace devant « ? ! : ; » : insécable en français, aucune en allemand, y compris celle qu'ajoute une feuille de style (`content: attr(x) " : "`) |
 | 15 | un mot plus large que son bouton, dans le formulaire du socle, à 360 ou 390 px |
 | 16 | une page montre les contours des cantons sans que la source soit écrite dans les pages légales, ou la source est écrite sans contour |
+| 19 | deux entrées actives dans le menu d'une page servie : deux familles soulignées, ou deux liens annoncés « page actuelle » |
 
 - Les familles `zones` et `guides` sont hors du refus 3 : leurs pages sont trop
   nombreuses pour le menu. Garder ces deux `id`.
@@ -635,3 +636,4 @@ plus simple est de relancer `poser-v2.mjs` : il ne remplace que ces fichiers.
 | 23.12.2026 | refus 16, la source des contours (§ 7) | `scripts/garde-socle-v2.mjs`, `scripts/socle-manifeste.json` ; la ligne dans les pages légales |
 | 23.12.2026 | champ « Précisions » chez vitrerie, plomberie et isolation ; phrase sous le champ libre de tous les sites (§ 5) | `Formulaire.tsx`, `formulaire.css`, `textes.ts` dans `src/components/socle/`, `scripts/garde-socle-v2.mjs`, `scripts/socle-manifeste.json` ; ces trois sites : la ligne `cles` de `formulaire.ts` |
 | 23.12.2026 | odeur de gaz : consigne commune (§ 7) et règle « gaz » de la garde commune (§ 14) | `src/components/socle/consignes.ts` (nouveau), à importer à la place de la phrase du site ; `scripts/garde-promesses-commune.mjs`, `scripts/socle-manifeste.json` |
+| 23.12.2026 | menu : une seule entrée active, celle de l'adresse, à défaut celle qui contient le lien ; un seul trait à la fois ; refus 19 ; sur ordinateur, les groupes prennent toute la largeur jusqu'à l'encadré d'urgence | `src/components/layout/Header.tsx`, `src/components/socle/socle-v2.css`, `scripts/garde-socle-v2.mjs`, `scripts/socle-manifeste.json` ; retirer du site une règle qui masque le trait d'une famille sans lien `aria-current` : elle masquerait le seul trait |

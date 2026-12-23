@@ -486,6 +486,16 @@ export async function verifierPages(dossier, { redirections = [], fusionnees = n
   /* 15. Aucun mot plus large que son bouton, au telephone. */
   if (js) for (const x of await motsTropLarges(racine, domaine)) defauts.push(`15:${x} : ecrire la coupe prevue dans formulaire.ts, « Doppel\\u00ADverglasung »`);
 
+  /* 19. Une seule entree active dans le menu. */
+  for (const p of pages) {
+    const [nav] = lire(path.join(racine, p)).match(/<nav\b[^>]*\bid="menu-site"[\s\S]*?<\/nav>/) ?? [];
+    if (!nav) continue;
+    const actives = (nav.match(/<li\b[^>]*\sdata-actif\b/g) ?? []).length;
+    const courantes = (nav.match(/<a\b[^>]*\saria-current=/g) ?? []).length;
+    if (actives > 1) defauts.push(`19:${adresse(p)} : ${actives} familles actives dans le menu, une au plus`);
+    if (courantes > 1) defauts.push(`19:${adresse(p)} : ${courantes} liens annonces « page actuelle » dans le menu, un au plus`);
+  }
+
   /* 16. La source des contours des cantons. */
   defauts.push(...verifierMention(racine, pages, langueSite));
 

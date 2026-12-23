@@ -57,7 +57,7 @@
     {
       "source": "src/components/layout/Header.tsx",
       "chemin": "src/components/layout/Header.tsx",
-      "empreinte": "d9e76f7c88871c5d9868a2b5d775a7654840ecafe007c00aaae604823663b5c2"
+      "empreinte": "deaac2391d30d91bb2b6d38429415d7f2592f1a39c4bb1aa62fc2138a6be2136"
     },
     {
       "source": "src/components/layout/Pied.tsx",
@@ -117,7 +117,7 @@
     {
       "source": "src/components/socle/socle-v2.css",
       "chemin": "src/components/socle/socle-v2.css",
-      "empreinte": "aebb10cef53f2acf1f10096429e3dc3d58af605d19ad83c6f7d7603d40599089"
+      "empreinte": "d074d230b98588aea5690c4c98cd05a04f1f343e92893e7921d780f17177d5ae"
     },
     {
       "source": "src/components/socle/textes.ts",
@@ -145,7 +145,7 @@
     {
       "source": "../../ops/garde-socle-v2/verifier-v2.mjs",
       "chemin": "scripts/garde-socle-v2.mjs",
-      "empreinte": "ba8397c33a71f868a054c49820546a31764bb8b29b54979a51ba99fad05c6a3a"
+      "empreinte": "d63cc97dabd0eb4884d6770391cb69ae7c175a82ab9598d2bdf9908013a8000d"
     },
     {
       "source": "../../ops/garde-socle-v2/garde-liens.mjs",

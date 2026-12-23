@@ -187,6 +187,21 @@ rouge("16 contour en image", await cantons("de-CH", "Editeur.", '<img src="/asse
 rouge("16 une autre source ne suffit pas", await cantons("de-CH", "Quelle: swisstopo", CARTE), /^16:/);
 vert("16 carte tracee autrement, que la page dit de swisstopo", await cantons("de-CH", DU["de-CH"], "<p>Kantonsumriss: © swisstopo, swissBOUNDARIES3D.</p>"));
 
+/* 19. Une seule entree active : le menu d'une page rangee dans deux familles. */
+const actives = (page, familles, liens = []) => {
+  const d = construire(MODELE());
+  const f = path.join(d, page, "index.html");
+  let n = -1;
+  let html = fs.readFileSync(f, "utf8").replace(/<li class="s2-famille"/g, (x) => (familles.includes((n += 1)) ? `${x} data-actif="true"` : x));
+  for (const l of liens) html = html.replace(`<a href="${l}"`, `<a aria-current="page" href="${l}"`);
+  fs.writeFileSync(f, html);
+  return garde(d);
+};
+vert("19 une famille active et son lien", await actives("services/un", [0], ["/services/un/"]));
+vert("19 aucune famille active", await actives("faq", []));
+rouge("19 deux familles actives (toiture, kaminfeger)", await actives("services/un", [0, 1]), /^19:.*2 familles actives/);
+rouge("19 deux liens annonces page actuelle", await actives("services/un", [0], ["/services/un/", "/villes/lausanne/"]), /^19:.*2 liens annonces/);
+
 /* L'espace fine posee au rendu (src/lib/fine.ts et fine-jsx), dans les deux langues. */
 const enUrl = (code) => `data:text/javascript,${encodeURIComponent(code)}`;
 registerHooks({
