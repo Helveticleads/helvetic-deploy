@@ -1,0 +1,123 @@
+#!/usr/bin/env node
+/**
+ * PREUVES de la garde des promesses : pour chaque regle et chaque langue, des
+ * phrases refusees (l'exemple de chaque motif, dans garde-promesses.mjs) et des
+ * phrases acceptees ; puis les endroits lus, les exceptions et les options.
+ *
+ *   node ops/garde-socle-v2/preuve-promesses.mjs
+ */
+import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { AVIS, REGLES, controlerPromesses, promesses } from "./garde-promesses.mjs";
+
+const garde = path.join(path.dirname(fileURLToPath(import.meta.url)), "garde-promesses.mjs");
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "preuve-promesses-"));
+let rates = 0;
+const dire = (ok, nom, detail = "") => {
+  if (!ok) rates += 1;
+  console.log(`${ok ? "OK  " : "RATE"} ${nom}${detail ? ` : ${detail}` : ""}`);
+};
+
+/* 1. Chaque motif refuse son exemple. */
+for (const r of REGLES) dire(promesses(r.exemple, r.langue).some((x) => x.regle === r.regle), `rouge ${r.langue} ${r.regle}`, r.exemple);
+
+/* 2. Ce qui est juste, regle par regle. */
+const ACCEPTES = {
+  prix: {
+    fr: ["Demandez la fourchette de prix avant le déplacement.", "Le prix avant travaux : à demander par écrit.", "Un professionnel de votre région vous rappelle.", "Le prix dépend de l'accès et de la pièce.", "Le devis est-il établi avant les travaux ?", "Le tarif fixé avant le 1er janvier 2026 ne vaut plus."],
+    de: ["Fragen Sie vor der Anfahrt nach dem Preisrahmen.", "Preisrahmen vor der Anfahrt erfragen", "Eine gute Offerte nennt Material und Arbeit einzeln.", "Kennen Sie den Preis, bevor die Arbeit beginnt?", "Verlangen Sie die Offerte vor Beginn der Arbeiten schriftlich.", "Der Termin wird vor dem Einsatz bestätigt.", "Er schliesst den Haupthahn vor der Reparatur."],
+  },
+  controle: {
+    fr: ["Demandez à voir le contrôle à la fin.", "Le ramoneur contrôle le conduit une fois les pompiers repartis.", "Le contrôle périodique est prévu par le canton."],
+    de: ["Lassen Sie sich die Kontrolle am Schluss zeigen.", "Die periodische Kontrolle schreibt der Kanton vor."],
+  },
+  garantie: {
+    fr: ["Demandez quelle garantie couvre les travaux.", "Le site ne garantit pas le résultat.", "Un délai de pose garanti, sans confirmation"],
+    de: ["Fragen Sie nach der Garantie auf die Arbeit.", "Die Frist für Mängel steht im Obligationenrecht."],
+  },
+  assurance: {
+    fr: ["Demandez l'attestation d'assurance avant les travaux, sur demande écrite.", "Comparez : la formation, l'attestation d'assurance, les documents remis à la fin.", "Votre assurance ménage couvre parfois le bris de glace."],
+    de: ["Verlangen Sie den Versicherungsnachweis vor den Arbeiten.", "Betriebsunterbrechung kann versichert sein.", "Die Gebäudeversicherung deckt Sturmschäden."],
+  },
+  disponibilite: {
+    fr: ["Le formulaire est ouvert à toute heure.", "Demandez si l'entreprise intervient 24h/24.", "Tox Info Suisse répond au 145, 24h/24.", "Aucun service 24h/24 n'est promis.", "Coupez immédiatement l'arrivée d'eau."],
+    de: ["Das Formular ist jederzeit verfügbar.", "Fragen Sie, ob der Betrieb rund um die Uhr arbeitet.", "Tox Info Suisse, Telefon 145, rund um die Uhr.", "Drehen Sie sofort den Haupthahn zu.", "Rufen Sie sofort die Nummer 118 an.", "Sinnvolle Soforthilfe bei verstopftem Abfluss", "Kein Notdienst rund um die Uhr."],
+  },
+  arrivee: {
+    fr: ["Demandez en combien de temps il peut être sur place.", "La date se fixe avec vous.", "Laissez agir 30 minutes.", "Un professionnel vous rappelle."],
+    de: ["Fragen Sie, wann jemand vor Ort sein kann.", "Lassen Sie das Mittel 30 Minuten einwirken.", "Der Termin wird mit Ihnen vereinbart."],
+  },
+  "document, etape, interlocuteur, transparence": {
+    fr: ["Demandez un rapport écrit.", "Une attestation ne s'établit jamais sans passage."],
+    de: ["Verlangen Sie einen schriftlichen Bericht.", "Fragen Sie nach einem Ansprechpartner."],
+  },
+};
+for (const [regle, langues] of Object.entries(ACCEPTES)) for (const [langue, liste] of Object.entries(langues)) for (const p of liste) {
+  const x = promesses(p, langue);
+  dire(x.length === 0, `vert  ${langue} ${regle}`, x.length ? `${p} refuse par ${x[0].regle} « ${x[0].extrait} »` : p);
+}
+const regles = [...new Set(REGLES.map((r) => r.regle))];
+dire(regles.every((r) => ["fr", "de"].every((l) => REGLES.some((x) => x.regle === r && x.langue === l))), "chaque regle existe dans les deux langues", regles.join(", "));
+dire(promesses("Demandez un devis ; nous sommes disponibles 24h/24.", "fr").length === 1, "rouge un conseil n'excuse pas la promesse qui le suit");
+
+/* 3. Les endroits lus. */
+let n = 0;
+const site = (pages) => {
+  const d = path.join(tmp, `s${(n += 1)}`);
+  for (const [adresse, { lang = "fr-CH", tete = "", corps = "" }] of Object.entries(pages)) {
+    fs.mkdirSync(path.join(d, adresse), { recursive: true });
+    fs.writeFileSync(path.join(d, adresse, "index.html"), `<!DOCTYPE html><html lang="${lang}"><head>${tete}</head><body>${corps}</body></html>`);
+  }
+  return d;
+};
+const lu = (page, o) => controlerPromesses(site({ "/": page }), o);
+const P = "Le prix est annoncé avant le déplacement.";
+const LD = (o) => `<script type="application/ld+json">${JSON.stringify(o)}</script>`;
+for (const [nom, page, ou] of [
+  ["texte", { corps: `<p>${P}</p>` }, "texte"],
+  ["texte coupe par du gras et un lien", { corps: '<p>Le <strong>prix</strong> est <a href="/x">annoncé</a> avant le déplacement.</p>' }, "texte"],
+  ["texte aux entites et aux morceaux de React", { corps: "<p>Le prix est annonc&#233;<!-- --> avant l&#x27;intervention.</p>" }, "texte"],
+  ["titre", { tete: "<title>Devis avant travaux</title>" }, "titre"],
+  ["description", { tete: `<meta name="description" content="${P}"/>` }, "description"],
+  ["partage", { tete: `<meta property="og:description" content="${P}"/>` }, "description"],
+  ["texte d'image", { corps: `<img alt="${P}"/>` }, "attribut"],
+  ["donnees structurees, reponse de FAQ", { tete: LD({ "@graph": [{ "@type": "Question", acceptedAnswer: { "@type": "Answer", text: `<p>${P}</p>` } }] }) }, "donnees structurees"],
+  ["donnees structurees, horaires de minuit a minuit", { tete: LD({ "@type": "Service", hoursAvailable: { opens: "00:00", closes: "23:59" } }) }, "donnees structurees"],
+]) {
+  const r = lu(page).refus;
+  dire(r.length === 1 && r[0].ou.includes(ou), `rouge lu : ${nom}`, r.length === 1 ? "" : JSON.stringify(r.map((x) => x.phrase)));
+}
+dire(lu({ corps: "<ul><li>Prix</li><li>Avant les travaux</li></ul>" }).refus.length === 0, "vert  deux lignes voisines ne font pas une phrase");
+dire(lu({ tete: LD({ opens: "08:00", closes: "18:00", url: "https://exemple.invalid/24h/24" }) }).refus.length === 0, "vert  horaires de jour, adresse");
+dire(lu({ lang: "de-CH", corps: "<p>Preis vor dem Einsatz</p>" }).refus.length === 1 && lu({ lang: "fr", corps: "<p>Preis vor dem Einsatz</p>" }).refus.length === 0, "la langue suit celle de la page");
+
+/* 4. Avis, --tout, --sans, pages legales, exceptions. */
+const doc = { corps: "<p>Un rapport vous est remis.</p>" };
+dire(lu(doc).refus.length === 0 && lu(doc).avis.length === 1 && AVIS.has(lu(doc).avis[0].regle), "avis  document promis");
+dire(lu(doc, { tout: true }).refus.length === 1, "rouge document promis, avec --tout");
+const trois = site({ "/": {}, "/villes/nyon": { corps: `<p>${P}</p>` }, "/mentions-legales": { corps: `<p>${P}</p>` } });
+dire(controlerPromesses(trois).refus[0]?.pages.join() === "/villes/nyon/", "vert  les pages legales ne sont pas lues");
+dire(controlerPromesses(trois, { sans: ["/villes/"] }).refus.length === 0, "vert  --sans /villes/");
+const ex = (x) => controlerPromesses(trois, { exceptions: [x] });
+dire(ex({ phrase: P, raison: "citation" }).refus.length === 0, "vert  exception ecrite");
+dire(ex({ phrase: P, page: "/autre/", raison: "citation" }).refus.length === 1, "rouge exception d'une autre page");
+dire(ex({ phrase: "Le prix est annoncé avant", raison: "citation" }).inutiles.length === 1, "avis  exception qui ne sert plus");
+
+const lancer = (args, cwd = tmp) => spawnSync(process.execPath, [garde, ...args], { encoding: "utf8", cwd });
+fs.mkdirSync(path.join(tmp, "scripts"));
+const fex = path.join(tmp, "scripts/promesses-exceptions.json");
+dire(lancer([trois]).status === 1, "rouge en ligne de commande");
+fs.writeFileSync(fex, JSON.stringify([{ phrase: P, raison: "citation d'un reglement" }]));
+dire(lancer([trois]).status === 0, "vert  en ligne de commande, scripts/promesses-exceptions.json lu");
+fs.writeFileSync(fex, JSON.stringify([{ phrase: P }]));
+dire(lancer([trois]).status === 1 && /« raison » manque/.test(lancer([trois]).stderr), "rouge exception sans raison");
+fs.rmSync(fex);
+dire(/villes\/ laissees de cote/.test(lancer([trois, "--sans", "/villes/"]).stdout), "avis  --sans est rappele dans la sortie");
+dire(lancer([path.join(tmp, "scripts")]).status === 1, "rouge dossier sans page");
+
+fs.rmSync(tmp, { recursive: true, force: true });
+console.log(rates ? `\nPREUVE_PROMESSES_FAIL ${rates}` : `\nPREUVE_PROMESSES_OK ${REGLES.length} motifs, francais et allemand`);
+process.exit(rates ? 1 : 0);

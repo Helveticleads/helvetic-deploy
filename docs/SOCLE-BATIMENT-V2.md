@@ -21,7 +21,7 @@ aucune différence.
 | `src/components/layout/StickyMobileCTA.tsx` | socle v2 | barre collante du bas, dans une région nommée |
 | `src/components/socle/Formulaire.tsx`, `ChampVille.tsx`, `champs.ts`, `formulaire.css`, `ouvrir-formulaire.ts` | socle v2 | formulaire (§ 5) |
 | `src/components/socle/Lien.tsx` | socle v2 | lien interne à la forme `slashFinal` |
-| `scripts/garde-socle-v2.mjs`, `garde-liens.mjs`, `garde-premier-rendu.mjs`, `lastmod.mjs` | socle v2 | gardes (§ 9, 10 et 13) |
+| `scripts/garde-socle-v2.mjs`, `garde-liens.mjs`, `garde-premier-rendu.mjs`, `garde-promesses.mjs`, `lastmod.mjs` | socle v2 | gardes (§ 9, 10, 13 et 14) |
 | `deploy/csp-batiment.conf` | socle v2 | politique de sécurité en rapport seul (§ 11) |
 | `src/components/socle/contrat.ts` | socle v2 | forme des données, limites |
 | `src/components/socle/textes.ts` | socle v2 | textes des gabarits, FR et DE |
@@ -495,13 +495,51 @@ médiane de 3 ; 433 pages lues, 0 erreur, balises de tête conservées :
 | article | 8,80 s | 2,93 s | 0, inchangé |
 
 
-## 14. Preuves
+## 14. La garde des promesses
+
+Décision de Frédéric, 23.12.2026, pour les 29 sites : rien n'est promis au nom de
+l'entreprise qui fera les travaux. Elle marche seule, sur un site v2 ou non :
+
+```
+node scripts/garde-promesses.mjs dist/public
+```
+
+| Refusé | Exemples |
+|---|---|
+| prix annoncé ou convenu avant | « Devis avant travaux », « Preis vor dem Einsatz » |
+| contrôle, essai ou nettoyage à la fin | « teste l'installation avant de partir », « Zum Schluss wird alles geprüft » |
+| travaux couverts ou garantis | « Travaux garantis », « Reparatur mit Garantie » |
+| assurance de l'entreprise | « Attestation d'assurance sur demande », « Versicherte Fachbetriebe » |
+| disponibilité immédiate | « disponible maintenant », « jetzt erreichbar », « 24h/24 », horaires de minuit à minuit dans les données structurées |
+| délai d'arrivée | « Sur place en 30 minutes », « Innert 60 Minuten bei Ihnen » |
+
+- **Accepté** : le conseil au client (« Demandez... », « Fragen Sie... », « ...
+  erfragen »), une question, une négation, ce que le site fait lui-même (« vous
+  rappelle », le formulaire ouvert à toute heure), les numéros de secours.
+- Un conseil n'excuse pas la promesse qui le suit après « ; » ou « nous ».
+- **Avis**, ou refus avec `--tout` : rapport ou document promis, contrôle final,
+  interlocuteur unique, transparence. Glaserei, sanitaer, ramonage et toiture ont
+  leur propre garde, qui en refuse une partie : `--tout` pour ces quatre-là.
+- Mesuré le 23.12.2026 : des phrases que ces gardes refusent sur leur build, la
+  commune en laisse passer 15 sur 66 chez glaserei, 2 sur 89 chez sanitaer et 2 sur
+  63 chez toiture. Presque toutes disent ce qui « steht in der Offerte », ou un geste
+  de chantier. Un site garde donc la sienne à côté s'il veut les refuser.
+- Elle lit le HTML servi : texte, titres, descriptions, images et boutons, données
+  structurées. **Pas** ce que JavaScript ajoute après. Ni les pages légales.
+- `--sans /staedte/` laisse de côté une famille pas encore réécrite ; la sortie le
+  rappelle à chaque build.
+- Exceptions du site, `scripts/promesses-exceptions.json`, la phrase entière et sa
+  raison : `[{ "phrase": "...", "page": "/adresse/", "raison": "..." }]`. Sans
+  raison, la garde s'arrête. Une exception qui ne sert plus donne un avis.
+
+## 15. Preuves
 
 | Script | Ce qu'il prouve |
 |---|---|
 | `preuve-v2.mjs` | chaque refus, un exemple vert et un exemple rouge ; pose ; `lastmod` |
 | `controle-hydratation.mjs` | un site en `hydrateRoot` garde son HTML et sa tête de page |
 | `preuve-cles.mjs` | les clés des sites de la table, `npa` et `canton` |
+| `preuve-promesses.mjs` | chaque promesse refusée, chaque conseil accepté, en français et en allemand |
 | `preuve-version.mjs <étiquette>` | sans `garde_socle_version`, le travail d'avant à l'octet près |
 
 `preuve-v2.mjs` a besoin de TypeScript pour le refus 13. Sur un poste, lui désigner
@@ -513,7 +551,7 @@ TYPESCRIPT_DEPUIS=<dossier>/package.json node ops/garde-socle-v2/preuve-v2.mjs
 
 Après toute modification du socle v2 : `node ops/garde-socle-v2/manifeste-v2.mjs`.
 
-## 15. Journal
+## 16. Journal
 
 Ce qui a changé après les lots L0-1 à L0-4, et ce qu'un site déjà posé reprend. Le
 plus simple est de relancer `poser-v2.mjs` : il ne remplace que ces fichiers.
@@ -523,4 +561,5 @@ plus simple est de relancer `poser-v2.mjs` : il ne remplace que ces fichiers.
 | 23.12.2026 | refus 3 : liste des pages fusionnées, table `fusions` de `scripts/redirections-declarees.json` (§ 9). Un site sans page fusionnée n'a rien à écrire | `scripts/garde-socle-v2.mjs`, `scripts/garde-liens.mjs`, `scripts/socle-manifeste.json` |
 | 23.12.2026 | refus 8 : isolation entre dans `CLES_SITES` (§ 5) | `scripts/garde-socle-v2.mjs`, `scripts/socle-manifeste.json` ; seulement isolation |
 | 23.12.2026 | avis sur les redirections en double saut (§ 9) | les deux mêmes fichiers |
+| 23.12.2026 | garde des promesses, français et allemand (§ 14). Elle ne tourne qu'une fois ajoutée au build du site | `scripts/garde-promesses.mjs` (nouveau), `scripts/socle-manifeste.json` |
 | 23.12.2026 | refus 8 : daemmung, toiture et dachdecker entrent dans `CLES_SITES` : les douze premiers sites y sont | `scripts/garde-socle-v2.mjs`, `scripts/socle-manifeste.json` |

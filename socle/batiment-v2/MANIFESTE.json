@@ -133,6 +133,11 @@
       "source": "../../ops/garde-socle-v2/lastmod.mjs",
       "chemin": "scripts/lastmod.mjs",
       "empreinte": "cfc647811a26f37cbcd9ec822edc14a656f446c365966ea9150539971d1a7198"
+    },
+    {
+      "source": "../../ops/garde-socle-v2/garde-promesses.mjs",
+      "chemin": "scripts/garde-promesses.mjs",
+      "empreinte": "887356881907b8593c92b332dc609ca1a372d5e56ca5f5241964f5f10fb18127"
     }
   ]
 }

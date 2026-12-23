@@ -37,6 +37,7 @@ const GARDES = [
   ["garde-liens.mjs", "garde-liens.mjs"],
   ["garde-premier-rendu.mjs", "garde-premier-rendu.mjs"],
   ["lastmod.mjs", "lastmod.mjs"],
+  ["garde-promesses.mjs", "garde-promesses.mjs"],
 ];
 
 const fichiers = [
