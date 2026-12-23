@@ -295,6 +295,51 @@ export async function motsTropLarges(racine, domaine) {
   return [...vus.values()];
 }
 
+/*
+ * Les contours de swisstopo (cantons.svg), reconnus a leur trace et non a leur
+ * nom : chez certains sites, « canton-berne » est un ecusson dessine a la main.
+ */
+const TRACES = new Set(`
+  83e266e3 bbfcc814 01a17dcc 167e71c3 5479fae3 f3fd95ac c15c2d68 f3660fe9 ba52855f dc0868dd 90ceaf6f 2bd8a786 b4f396d2 e394f7ef
+  3857e96f 80fb255d 901fd565 5eb85d20 ea3818b2 d3e320a8 97156f50 ceb818c9 900d2378 186734df e6ba4414 378db268 d5b7233c 37b181ce
+`.trim().split(/\s+/));
+export const traceDe = (d) => crypto.createHash("sha256").update((d.match(/-?\d+(?:\.\d+)?/g) ?? []).slice(0, 12).map((x) => Number(x).toFixed(1)).join(" ")).digest("hex").slice(0, 8);
+export const MENTION = { fr: "Contours des cantons : © swisstopo", de: "Kantonsgrenzen: © swisstopo" };
+
+/** La source des contours (accord de Frederic, 23.12.2026) : due si une page les montre, absente sinon. */
+export function verifierMention(racine, pages, langue) {
+  const contour = (svg) => [...svg.matchAll(/\sd=["']([^"']+)["']/g)].some((m) => TRACES.has(traceDe(m[1])));
+  const planches = new Map();
+  const fichier = (adresse) => {
+    const f = path.join(racine, adresse.split(/[?#]/)[0]);
+    if (!planches.has(f)) {
+      const t = f.startsWith(racine) && f.endsWith(".svg") && fs.existsSync(f) ? lire(f) : "";
+      planches.set(f, { entier: contour(t), symboles: new Set([...t.matchAll(/<symbol\b[^>]*\bid=["']([^"']+)["'][\s\S]*?<\/symbol>/g)].filter((m) => contour(m[0])).map((m) => m[1])) });
+    }
+    return planches.get(f);
+  };
+  const plat = (h) => decoder(h.replace(/<!--[\s\S]*?-->/g, "").replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, " ").replace(/<[^>]+>/g, " ")).replace(/&copy;/g, "©").replace(/[\s\u00a0\u202f]+/g, " ");
+  let montre = null;
+  let legale = null;
+  for (const p of pages) {
+    const h = lire(path.join(racine, p));
+    if (/^(?:mentions-legales|impressum)(?:\/index)?\.html$/.test(p)) legale = { p, texte: plat(h.replace(/<(header|footer|nav)\b[\s\S]*?<\/\1>/gi, " ")) }; /* le menu et le pied ne comptent pas */
+    if (montre) continue;
+    const vu = [...h.matchAll(/<use\b[^>]*\bhref="([^"#]*)#([^"]+)"/g)].some((m) => m[1] && fichier(m[1]).symboles.has(m[2]))
+      || [...h.matchAll(/<img\b[^>]*\bsrc="(\/[^"]+\.svg)[^"]*"/g)].some((m) => fichier(m[1]).entier)
+      || contour(h);
+    /* Une carte tracee autrement, que la page elle-meme dit tiree de swisstopo. */
+    const dite = p !== legale?.p && /[ck]anton[^.]{0,40}©\s?swisstopo/i.test(plat(h));
+    if (vu || dite) montre = p;
+  }
+  const mention = MENTION[langue];
+  if (!mention) return [];
+  const ecrite = Boolean(legale?.texte.includes(mention));
+  if (montre && !ecrite) return [`16:${adresse(montre)} montre les contours des cantons : ecrire « ${mention} » dans ${legale ? adresse(legale.p) : `la page ${langue === "de" ? "Impressum" : "des mentions legales"}, absente du build`}`];
+  if (!montre && ecrite) return [`16:${adresse(legale.p)} porte « ${mention} », et aucune page ne montre ces contours : la retirer`];
+  return [];
+}
+
 /**
  * Les redirections qui menent a une adresse elle-meme redirigee ou fusionnee :
  * deux sauts pour le visiteur et pour Google. Un avis, avec la cible finale.
@@ -440,6 +485,9 @@ export async function verifierPages(dossier, { redirections = [], fusionnees = n
 
   /* 15. Aucun mot plus large que son bouton, au telephone. */
   if (js) for (const x of await motsTropLarges(racine, domaine)) defauts.push(`15:${x} : ecrire la coupe prevue dans formulaire.ts, « Doppel\\u00ADverglasung »`);
+
+  /* 16. La source des contours des cantons. */
+  defauts.push(...verifierMention(racine, pages, langueSite));
 
   const bilan = await controlerLiens(racine, { redirections, fusions, strict: true, js, parGabarit });
   for (const d of bilan.defauts) defauts.push(/^liens:fusionnee /.test(d) ? `3:lien vers la page ${d.slice(6)}` : `10:${d.replace(/^liens:/, "")}`);

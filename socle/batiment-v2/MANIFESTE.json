@@ -140,7 +140,7 @@
     {
       "source": "../../ops/garde-socle-v2/verifier-v2.mjs",
       "chemin": "scripts/garde-socle-v2.mjs",
-      "empreinte": "0db0fa27485a7007d792821352e7c55792d26cc614a6ef56371e5f23e952bf34"
+      "empreinte": "a17b3c63d178c7c442bc1f663076da999a4f9f820c004776ef2cc7da701cd1a5"
     },
     {
       "source": "../../ops/garde-socle-v2/garde-liens.mjs",

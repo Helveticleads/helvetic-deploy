@@ -164,6 +164,29 @@ rouge("14 de : la meme, fine et codee", await dit("de-CH", "Gut.", "td::before{c
 vert("14 de : deux-points colles dans la feuille, autres content", await dit("de-CH", "Gut.", 'td::before{content:attr(data-t) ": "}i::after{content:" "}b::after{content:""}.x{justify-content:center}'));
 vert("14 fr : la feuille garde son espace", await dit("fr-CH", "Bien.", 'td::before{content:attr(data-t) " : "}'));
 
+/* 16. La source des contours des cantons. */
+const planche = fs.readFileSync(path.join(racine, "socle/batiment-v2/src/components/socle/cantons.svg"), "utf8");
+const cantons = (langue, mention, montrer, autre = {}) => {
+  const d = avec((m) => { m.langue = langue; const l = langue === "fr-CH" ? "mentions-legales" : "impressum"; m.pages.push(l); m.corps[l] = `<p>${mention}</p>`; m.corps.faq = montrer; Object.assign(m.corps, autre); });
+  fs.writeFileSync(path.join(d, "assets/cantons-x1.svg"), planche);
+  fs.writeFileSync(path.join(d, "assets/ecussons.svg"), '<svg><symbol id="canton-be"><path d="M4 4h24v13a12 11 0 0 1-24 0z"/></symbol></svg>');
+  return garde(d);
+};
+const CARTE = '<svg aria-hidden="true"><use href="/assets/cantons-x1.svg#canton-be"></use></svg>';
+const DU = { "fr-CH": "Contours des cantons\u202f: &copy; swisstopo", "de-CH": "Kantonsgrenzen: © swisstopo" };
+for (const l of ["fr-CH", "de-CH"]) {
+  vert(`16 ${l} : contours montres, source ecrite`, await cantons(l, DU[l], CARTE));
+  rouge(`16 ${l} : contours montres, source absente`, await cantons(l, "Editeur.", CARTE), /^16:\/faq\/ montre les contours/);
+  rouge(`16 ${l} : source ecrite, aucun contour`, await cantons(l, DU[l], ""), /^16:.*aucune page ne montre/);
+  vert(`16 ${l} : ni contour ni source`, await cantons(l, "Editeur.", ""));
+}
+vert("16 un ecusson nomme canton-be n'est pas un contour", await cantons("de-CH", "Editeur.", '<svg><use href="/assets/ecussons.svg#canton-be"></use></svg>'));
+rouge("16 la source au pied de chaque page ne suffit pas", await garde((() => { const d = avec((m) => { m.pages.push("mentions-legales"); m.corps.faq = CARTE; }); fs.writeFileSync(path.join(d, "assets/cantons-x1.svg"), planche); for (const p of ["mentions-legales", "faq"]) { const f = path.join(d, p, "index.html"); fs.writeFileSync(f, fs.readFileSync(f, "utf8").replace("</footer>", `<p>${DU["fr-CH"]}</p></footer>`)); } return d; })()), /^16:\/faq\/ montre/);
+rouge("16 contour ecrit dans la page", await cantons("de-CH", "Editeur.", planche.match(/<symbol id="canton-zh"[\s\S]*?<\/symbol>/)[0].replace(/symbol/g, "svg")), /^16:\/faq\//);
+rouge("16 contour en image", await cantons("de-CH", "Editeur.", '<img src="/assets/cantons-x1.svg" alt=""/>'), /^16:\/faq\//);
+rouge("16 une autre source ne suffit pas", await cantons("de-CH", "Quelle: swisstopo", CARTE), /^16:/);
+vert("16 carte tracee autrement, que la page dit de swisstopo", await cantons("de-CH", DU["de-CH"], "<p>Kantonsumriss: © swisstopo, swissBOUNDARIES3D.</p>"));
+
 /* L'espace fine posee au rendu (src/lib/fine.ts et fine-jsx), dans les deux langues. */
 const enUrl = (code) => `data:text/javascript,${encodeURIComponent(code)}`;
 registerHooks({

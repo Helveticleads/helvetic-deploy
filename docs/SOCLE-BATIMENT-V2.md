@@ -271,8 +271,19 @@ jour sur les autres.
 `canton-vs-romand` ajoutent la partie romande en plein dans le contour.
 
 **Source et licence** : swisstopo, swissBOUNDARIES3D, lu le 23.12.2026, simplifié.
-Géodonnées libres, usage commercial permis, **source obligatoire** : le site écrit
-« © swisstopo » dans ses mentions légales ou son Impressum.
+Géodonnées libres, usage commercial permis, **source obligatoire**. Texte exact,
+accord de Frédéric du 23.12.2026, sans rien changer d'autre sur ces pages :
+
+| Page | Ligne |
+|---|---|
+| mentions légales | « Contours des cantons : © swisstopo » |
+| Impressum | « Kantonsgrenzen: © swisstopo » |
+
+La ligne est dans le contenu de la page légale : la même phrase dans le menu ou le
+pied ne compte pas. Un site qui ne montre pas ces contours n'a pas la ligne. Le refus 16 tient les deux
+cas. Il reconnaît un contour à son tracé, pas à son nom : un écusson dessiné à la
+main n'en est pas un. Un contour redessiné à une autre échelle lui échappe, sauf si
+la page dit elle-même « © swisstopo ».
 
 ## 8. Les huit menus de la vague 1 entrent dans le contrat
 
@@ -324,6 +335,7 @@ node ./scripts/garde-socle.mjs && node ./scripts/garde-socle-v2.mjs && ... && no
 | 13 | une valeur changeante au premier rendu (§ 13) |
 | 14 | l'espace devant « ? ! : ; » : insécable en français, aucune en allemand, y compris celle qu'ajoute une feuille de style (`content: attr(x) " : "`) |
 | 15 | un mot plus large que son bouton, dans le formulaire du socle, à 360 ou 390 px |
+| 16 | une page montre les contours des cantons sans que la source soit écrite dans les pages légales, ou la source est écrite sans contour |
 
 - Les familles `zones` et `guides` sont hors du refus 3 : leurs pages sont trop
   nombreuses pour le menu. Garder ces deux `id`.
@@ -600,3 +612,4 @@ plus simple est de relancer `poser-v2.mjs` : il ne remplace que ces fichiers.
 | 23.12.2026 | refus 14, l'espace devant « ? ! : ; » selon la langue (§ 7 et 9) | `scripts/garde-socle-v2.mjs`, `scripts/garde-liens.mjs` ; `src/lib/fine.ts` et `src/lib/fine-jsx/` si le site les a |
 | 23.12.2026 | refus 15, un mot plus large que son bouton (§ 9) | les mêmes gardes ; écrire `\u00AD` dans `formulaire.ts` là où la garde le dit |
 | 23.12.2026 | contours des 26 cantons, un seul jeu (§ 7) | `src/components/socle/cantons.svg` ; « © swisstopo » dans les mentions légales du site qui s'en sert |
+| 23.12.2026 | refus 16, la source des contours (§ 7) | `scripts/garde-socle-v2.mjs`, `scripts/socle-manifeste.json` ; la ligne dans les pages légales |
