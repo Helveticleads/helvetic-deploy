@@ -12,6 +12,9 @@
  * de cle ou une absence, et une phrase qui invite a joindre une photo a la
  * demande. Le conseil n'excuse pas ces deux-la ; une interdiction est juste.
  *
+ * En avis seulement, « feu » : fermer la porte dit avant l'ordre de sortir, ou un
+ * escalier enfume sans rester, porte fermee, 118 et fenetre.
+ *
  * Elle marche seule, sur n'importe quel dossier construit, socle v2 ou non :
  *   node garde-promesses.mjs <dist/public>
  * Options :
@@ -413,6 +416,46 @@ export function gestesMonoxyde(textes) {
   return out;
 }
 
+/*
+ * Feu dans un batiment, un avis. Sortir vient avant « fermez la porte » : lue
+ * d'abord, la porte retient dans la piece. Escalier enfume : on reste, porte
+ * fermee, 118, a la fenetre. La porte d'un poele n'est pas une sortie.
+ */
+const INCENDIE = re("\\b(?:(?<!coupe-)feux?|incendies?|flammes?|fumées?|brûle|\\p{L}*brand|Brände|Feuer|Flammen|Rauch|brennt|Qualm)\\b");
+const FERMER_PORTE = re("\\bferm(?:ez|er) (?:bien |vite |toujours |derrière vous )?(?:la|les|votre|vos|toutes les) portes?\\b(?! (?:du|de la|de l'|des|d'un|d'une) (?:foyer|poêle|four|insert|appareil|chaudière|cheminée|âtre|cendrier))|\\bschliessen Sie (?:die |alle |Ihre |jede |sofort )*(?!\\p{L}*(?:ofen|feuerraum|kamin|heiz|kessel|reinigungs|russ))\\p{L}*türe?n?\\b|\\b(?!\\p{L}*(?:ofen|feuerraum|kamin|heiz|kessel|reinigungs|russ))\\p{L}*türe?n? (?:hinter sich |sofort |gut )*(?:schliessen|zuziehen|zu)\\b");
+const ESCALIER = re("\\b(?:cages? d'escaliers?|escaliers?|Treppen(?:haus|häuser|hauses)?)\\b");
+const ENFUME = re("\\b(?:fumées?|enfumée?s?|Rauch|verraucht\\p{L}*|verqualmt\\p{L}*|Qualm)\\b");
+const RESTER = re("\\b(?:rest(?:ez|er)|ne (?:sortez|descendez|prenez|passez|quittez) (?:pas|jamais)|bleib(?:en|t)|nicht (?:hinaus|ins Treppenhaus|durchs Treppenhaus))\\b");
+const PORTE_FERMEE = re("\\bferm(?:ez|er|ée?s?)\\b[^.!?]{0,30}\\bportes?\\b|\\bportes? (?:bien )?fermées?\\b|\\btüre?n?\\b[^.!?]{0,20}\\b(?:zu|schliessen|geschlossen)\\b|\\bschliessen Sie\\b[^.!?]{0,30}\\btüre?n?\\b|\\bgeschlossene\\p{L}* türe?n?\\b");
+const A_LA_FENETRE = re("\\b(?:fenêtres?|Fenster)\\b");
+/** « Ne sortez pas » n'est pas l'ordre de sortir. */
+const ordreDeSortir = (t) => { const m = t.match(SORTIR); return m && !NEGATION.test(t.slice(Math.max(0, m.index - 12), m.index)) ? m.index : -1; };
+
+/** Les consignes de feu dont l'ordre ou un geste manque : des avis. */
+export function gestesFeu(textes) {
+  const suite = textes.flatMap((t) => phrases(t.replace(/[\u00a0\u202f\u2009]/g, " ").replace(/[’ʼ]/g, "'").replace(/[*_#|]+/g, " ")));
+  const out = [];
+  let jusqua = -1;
+  suite.forEach((phrase, i) => {
+    const autour = suite.slice(Math.max(0, i - 1), i + 5);
+    if (ESCALIER.test(phrase) && ENFUME.test(phrase)) {
+      if (phrase.endsWith("?")) autour.shift();
+      const manque = [["rester", RESTER], ["la porte fermee", PORTE_FERMEE], ["le 118", re("\\b118\\b")], ["la fenetre", A_LA_FENETRE]].filter(([, m]) => !autour.some((x) => m.test(x))).map(([n]) => n);
+      jusqua = i + 4;
+      if (manque.length > 0) out.push({ regle: "feu", phrase, extrait: `escalier enfume, manque : ${manque.join(", ")}`, geste: "escalier" });
+      return;
+    }
+    const m = phrase.match(FERMER_PORTE);
+    if (!m || i <= jusqua || NEGATION.test(phrase.slice(Math.max(0, m.index - 12), m.index))) return;
+    if (!suite.slice(Math.max(0, i - 3), i + 3).some((x) => INCENDIE.test(x))) return;
+    if (suite.slice(Math.max(0, i - 4), i).some((x) => ordreDeSortir(x) >= 0)) return;
+    const ici = ordreDeSortir(phrase);
+    if (ici >= 0 && ici < m.index) return;
+    out.push({ regle: "feu", phrase, extrait: "fermer la porte avant l'ordre de sortir", geste: "ordre" });
+  });
+  return out;
+}
+
 /** Les gestes dangereux : odeur de gaz, flamme, monoxyde. */
 export const dangers = (textes) => [...gestesGaz(textes), ...gestesFlamme(textes), ...gestesMonoxyde(textes)];
 
@@ -549,14 +592,16 @@ export function controlerPromesses(dossier, { exceptions = [], sans = [], tout =
       const corps = lignes(html.replace(/<head\b[\s\S]*?<\/head>/i, ""));
       for (const [ou, textes] of [["texte", corps], ["donnees structurees", textesStructures(html).textes]]) for (const x of dangers(textes)) noter(x.regle, x.phrase, x.extrait, ou);
     }
+    if (INCENDIE.test(texte)) for (const x of gestesFeu(lignes(html.replace(/<head\b[\s\S]*?<\/head>/i, "")))) noter(x.regle, x.phrase, x.extrait, "texte");
   }
   const coupees = consignesCoupees(consignes.map((x) => x.phrase));
   for (const { ou, phrase, noter } of consignes) if (coupees.has(memePhrase(phrase))) noter("coupee", phrase, phrase.slice(-40), ou);
   const toutes = [...trouvees.values()].map((x) => ({ ...x, pages: [...x.pages], ou: [...x.ou] })).sort((a, b) => a.regle.localeCompare(b.regle) || b.pages.length - a.pages.length);
   return {
     pages: lues,
-    refus: toutes.filter((x) => tout || !AVIS.has(x.regle)),
-    avis: toutes.filter((x) => !tout && AVIS.has(x.regle)),
+    refus: toutes.filter((x) => x.regle !== "feu" && (tout || !AVIS.has(x.regle))),
+    /* « feu » reste un avis, meme avec --tout, et se lit en premier. */
+    avis: toutes.filter((x) => x.regle === "feu" || (!tout && AVIS.has(x.regle))).sort((a, b) => (b.regle === "feu") - (a.regle === "feu")),
     scripts: scripts
       ? promessesDesScripts(racine, langues.size === 1 ? [...langues][0] : null).filter((x) => !toutes.some((y) => memePhrase(y.phrase) === memePhrase(x.phrase)) && !exceptions.some((y) => memePhrase(y.phrase) === memePhrase(x.phrase)))
       : [],
@@ -604,7 +649,7 @@ function principal() {
   const dire = (x) => `${x.regle} : « ${x.phrase.slice(0, 200)} » [${x.pages.length} page(s), ${x.pages[0]}, ${x.ou.join(" et ")}]`;
   for (const s of o.sans) console.log(`avis : pages ${s} laissees de cote`);
   for (const x of r.inutiles) console.log(`avis : exception qui ne sert plus, a retirer : « ${x.phrase.slice(0, 100)} »`);
-  for (const x of r.avis.slice(0, 20)) console.log(`avis : ${dire(x)}`);
+  for (const x of r.avis.slice(0, 20)) console.log(`avis : ${dire(x)}${x.regle === "feu" ? ` : ${x.extrait}` : ""}`);
   for (const x of r.scripts.slice(0, 20)) console.log(`avis : dans le JavaScript, a verifier a l'ecran : ${x.regle} « ${x.phrase.slice(0, 160)} » [${x.pages[0]}]`);
   if (r.scripts.length > 20) console.log(`avis : (+${r.scripts.length - 20} dans le JavaScript, tout voir : --json)`);
   if (r.avis.length > 20) console.log(`avis : (+${r.avis.length - 20}, tout voir : --json)`);

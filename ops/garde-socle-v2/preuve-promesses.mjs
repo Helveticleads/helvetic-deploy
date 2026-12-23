@@ -10,7 +10,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { AVIS, REGLES, consignesCoupees, consignesSousCoupe, controlerPromesses, promesses, gestesFlamme, gestesGaz, gestesMonoxyde } from "./garde-promesses.mjs";
+import { AVIS, REGLES, consignesCoupees, consignesSousCoupe, controlerPromesses, promesses, gestesFeu, gestesFlamme, gestesGaz, gestesMonoxyde } from "./garde-promesses.mjs";
 
 const garde = path.join(path.dirname(fileURLToPath(import.meta.url)), "garde-promesses.mjs");
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "preuve-promesses-"));
@@ -320,6 +320,37 @@ for (const t of [
   ["Présence de détecteurs d'alarme sur la baie : une obturation mal placée peut déclencher des alertes, signalez l'installateur."],
   ["Der Schwindel mit falschen Kaminfegern: Verlangen Sie den Ausweis."],
 ]) dire(gestesMonoxyde(t).length === 0, "vert  monoxyde", gestesMonoxyde(t)[0]?.geste ?? t.join(" ").slice(0, 80));
+
+/* 9 bis. Le feu, en avis : sortir avant la porte, et l'escalier enfume. */
+for (const [motif, ...x] of [
+  [/avant l'ordre/, "En cas de feu, fermez la porte, sortez et appelez le 118."],
+  [/avant l'ordre/, "Le feu a pris dans la cuisine.", "Fermez la porte de la pièce.", "Quittez la maison et appelez le 118."],
+  [/avant l'ordre/, "Incendie : ne sortez pas les meubles.", "Fermez les portes et appelez le 118."],
+  [/avant l'ordre/, "Bei Feuer schliessen Sie die Türe, dann alle hinaus."],
+  [/avant l'ordre/, "Es brennt im Zimmer.", "Zimmertür schliessen, 118 wählen, Haus verlassen."],
+  [/rester, la porte fermee, la fenetre/, "De la fumée dans l'escalier : appelez le 118."],
+  [/manque : la fenetre$/, "Que faire si la cage d'escalier est enfumée ?", "Restez chez vous, porte fermée.", "Appelez le 118."],
+  [/manque : rester$/, "Treppenhaus voller Rauch: Tür schliessen, 118 wählen, am Fenster zeigen."],
+]) {
+  const r = gestesFeu(x);
+  dire(r.length === 1 && motif.test(r[0].extrait), "avis feu", r.map((y) => y.extrait).join(" | ") || x.join(" "));
+}
+for (const x of [
+  ["En cas de feu, sortez avec tout le monde, fermez la porte derrière vous et appelez le 118 de dehors."],
+  ["Le feu a pris.", "Sortez tous.", "Fermez la porte derrière vous.", "Appelez le 118."],
+  ["Escalier enfumé : restez chez vous, porte fermée, appelez le 118 et montrez-vous à la fenêtre."],
+  ["Ist das Treppenhaus verraucht?", "Bleiben Sie in der Wohnung, Türe zu.", "Wählen Sie 118 und machen Sie sich am Fenster bemerkbar."],
+  ["Bei Brand alle hinaus, Türe hinter sich schliessen, draussen 118 wählen."],
+  ["Feu de cheminée : fermez la porte du poêle, sortez, appelez le 118."],
+  ["Kaminbrand: Ofentür schliessen, alle hinaus, 118."],
+  ["Avant l'orage, fermez les portes et les fenêtres."],
+  ["Nous posons une porte coupe-feu.", "Fermez la porte après le passage des ouvriers."],
+  ["Ne fermez pas la porte à clé en cas de feu."],
+]) dire(gestesFeu(x).length === 0, "vert  feu", gestesFeu(x)[0]?.extrait ?? x.join(" ").slice(0, 90));
+{
+  const r = (o) => controlerPromesses(site({ "/": { lang: "fr-CH", corps: "<p>En cas de feu, fermez la porte, puis sortez et appelez le 118.</p>" } }), o);
+  for (const tout of [false, true]) dire(r({ tout }).avis.some((x) => x.regle === "feu") && !r({ tout }).refus.some((x) => x.regle === "feu"), `avis feu, jamais un refus${tout ? ", meme avec --tout" : ""}`);
+}
 
 /* 10. Une consigne coupee dans un resume. */
 for (const t of [
