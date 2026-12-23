@@ -381,8 +381,8 @@ export const dangers = (textes) => [...gestesGaz(textes), ...gestesFlamme(textes
 /*
  * Une consigne de securite coupee par un resume : « appelez le 118 de … ». Coupee
  * veut dire : des points de suspension, un petit mot a la fin sans point, ou le
- * debut d'une phrase qui est entiere ailleurs dans le site. Une coupe faite par la
- * mise en page (`line-clamp`) ne se voit pas dans le HTML.
+ * debut d'une phrase qui est entiere ailleurs dans le site. Un bloc que le style coupe
+ * (`line-clamp-2`, `truncate`) compte aussi ; une autre feuille de style echappe.
  */
 const APPELER = "(?:appel(?:ez|er)|compos(?:ez|er)|alert(?:ez|er)|rufen Sie|ruft|anrufen|wählen Sie|alarmieren Sie|alarmieren)";
 const CONSIGNE_DITE = re(`\\b${APPELER}\\b[^.;!?]{0,70}\\b(?:112|117|118|144|145|dehors|draussen|pompiers|secours|Feuerwehr)\\b|\\b(?:112|117|118|144|145) (?:de|depuis|von) (?:dehors|draussen)\\b|\\b(?:118|144)\\b[^.;!?]{0,20}\\b(?:anrufen|wählen|alarmieren)\\b|\\bsort(?:ez|ir) (?:avec|tous|tout|immédiatement|du|de)\\b|\\bn'(?:allumez|actionnez|y touchez)\\b|\\bne (?:touchez|rallumez|réarmez|remettez|téléphonez)\\b|\\bremettez-le une seule fois\\b|\\balle hinaus\\b|\\bverlassen Sie (?:das|die|sofort)\\b|\\bkein(?:e|en)? (?:Licht|Schalter|Funken|Klingel)\\b|\\bnicht (?:berühren|anfassen|wieder einschalten)\\b|\\bnur einmal (?:wieder )?ein(?:schalten|legen)?\\b`);
@@ -403,6 +403,13 @@ export function consignesCoupees(liste) {
     if (/[.!?:;)»"”]$/.test(p)) return false;
     return MOT_EN_L_AIR.test(p) || (p.length > 25 && dites.some((q) => q.length > p.length + 1 && q.startsWith(p) && /^[\p{L}\p{N}\s'-]/u.test(q.slice(p.length))));
   }));
+}
+
+const BLOC_COUPE = /<([a-z][a-z0-9]*)\b[^>]*\bclass="[^"]*(?<![\w-])(?:[a-z]+:)?(?:line-clamp-(?:\d+|\[[^\]]+\])|truncate)(?![\w-])[^"]*"[^>]*>([\s\S]*?)<\/\1>/gi;
+/** Les consignes placees dans un bloc que le style coupe (idee de la garde de ramonage). */
+export function consignesSousCoupe(html) {
+  const h = html.replace(/<!--[\s\S]*?-->/g, "").replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, "");
+  return [...h.matchAll(BLOC_COUPE)].map((m) => lignes(m[2]).join(" ").replace(/\s+/g, " ").trim()).filter((t) => CONSIGNE_DITE.test(t.replace(/[’ʼ]/g, "'")));
 }
 
 /** Les fichiers de textes, hors du site ou dans ses sources : gestes dangereux seulement. */
@@ -492,6 +499,7 @@ export function controlerPromesses(dossier, { exceptions = [], sans = [], tout =
       trouvees.get(cle).pages.add(adresse);
       return trouvees.get(cle).ou.add(ou);
     };
+    for (const t of consignesSousCoupe(html)) noter("coupee", t, "bloc coupe par le style", "style");
     for (const { ou, phrase } of dansLaPage) {
       if (ou !== "champ") consignes.push({ ou, phrase, noter });
       const id = `${langue}|${phrase}`;

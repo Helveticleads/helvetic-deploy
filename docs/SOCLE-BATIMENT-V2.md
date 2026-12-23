@@ -598,7 +598,7 @@ node scripts/garde-promesses-commune.mjs dist/public
   juge aussi cette règle.
 - **Consigne coupée**, règle « coupee » : une consigne de sécurité arrêtée par un résumé
   ou une description, « appelez le 118 de … ». Écrire la consigne entière, ou un résumé
-  qui n'en parle pas. Une coupe faite par le CSS (`line-clamp`) échappe à la garde.
+  qui n'en parle pas. Un bloc coupé par `line-clamp-N` ou `truncate` est refusé aussi.
 - **Monoxyde**, règle « monoxyde » : maux de tête, nausées ou vertiges près d'un
   appareil à combustion, ou un détecteur qui sonne. Le passage dit de sortir et donne
   le 144 ou le 118 ; « on coupe l'appareil, on aère » seul est refusé.

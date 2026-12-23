@@ -182,7 +182,7 @@
     {
       "source": "../../ops/garde-socle-v2/garde-promesses.mjs",
       "chemin": "scripts/garde-promesses-commune.mjs",
-      "empreinte": "0c8c8ad2e08ddff1e6272fc58f71963a616ac36a41554a89cc6073dba1251c0f"
+      "empreinte": "ebe54375d4e3237f9e4741fce3e261f347f80486b159d54195b41f39437a1053"
     }
   ]
 }

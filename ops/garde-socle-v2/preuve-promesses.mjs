@@ -10,7 +10,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { AVIS, REGLES, consignesCoupees, controlerPromesses, promesses, gestesFlamme, gestesGaz, gestesMonoxyde } from "./garde-promesses.mjs";
+import { AVIS, REGLES, consignesCoupees, consignesSousCoupe, controlerPromesses, promesses, gestesFlamme, gestesGaz, gestesMonoxyde } from "./garde-promesses.mjs";
 
 const garde = path.join(path.dirname(fileURLToPath(import.meta.url)), "garde-promesses.mjs");
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "preuve-promesses-"));
@@ -326,6 +326,13 @@ for (const t of [
   dire(coupees({ corps: "<p>Bien.</p>", tete: '<meta name="description" content="Odeur de gaz : sortez avec tout le monde, puis appelez le 118 de …">' }).length === 1, "rouge coupee, dans une description");
   dire(coupees({ corps: `<article><h3>Gaz</h3><p>Sortez avec tout le monde, puis appelez le 118 de… <a href="/gaz/">Lire</a></p></article>` }).length === 1, "rouge coupee, dans une carte de resume");
   dire(coupees({ corps: `<p>${CONSIGNE.fr}</p>` }).length === 0, "vert  coupee, la consigne entiere");
+  /* Quatre cas de la garde de ramonage, mot pour mot ou presque. */
+  dire(coupees({ corps: "<p>En cas de feu ou de fumée dense, appelez le 118 de <!-- -->…</p>" }).length === 1, "rouge coupee, avec un commentaire de React");
+  dire(coupees({ corps: "<p>appelez le 118 de dehors ; si quelqu&#x27;u<!-- -->…</p>" }).length === 1, "rouge coupee, au milieu d'un mot");
+  dire(coupees({ corps: "<p>vertiges ou détecteur qui sonne : sortez avec tout l<!-- -->…</p>" }).some((x) => /tout l/.test(x.phrase)), "rouge coupee, monoxyde");
+  dire(coupees({ corps: `<p class="text-xs line-clamp-2">${CONSIGNE.fr}</p>` }).length === 1, "rouge coupee, bloc coupe par le style");
+  dire(coupees({ corps: `<div class="truncate font-bold"><span>Bei Feuer <strong>rufen Sie</strong> draussen 118 an.</span></div>` }).length === 1, "rouge coupee, texte dans une balise interieure");
+  dire(consignesSousCoupe('<p class="line-clamp-2">Une chaudière ancienne mérite une décision préparée.</p><p class="no-truncate">Appelez le 118.</p>').length === 0, "vert  coupee, bloc coupe sans consigne");
 }
 
 const pageGaz = (lang, corps, tete = "") => controlerPromesses(site({ "/": { lang, corps, tete } })).refus.filter((x) => x.regle === "gaz");
