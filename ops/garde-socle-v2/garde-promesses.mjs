@@ -20,12 +20,13 @@
  *   --exceptions <f>      sinon `scripts/promesses-exceptions.json` du dossier courant
  *   --json <f>            ecrit le detail
  *   --gaz <dossier>       a la place d'un build : lit des textes (textes/, src/...) et
- *                         n'y juge que l'odeur de gaz et les flammes
+ *                         n'y juge que le gaz, les flammes et le monoxyde
  *
  * Odeur de gaz : refuse, dans le meme passage, fermer un robinet ou couper le gaz,
  * aerer comme une tache a part, frapper chez les voisins, et renvoyer au formulaire
  * sans dire de sortir. La phrase commune passe. Flamme : refuse bougie, briquet ou
- * encens pour chercher un courant d'air ou un tirage.
+ * encens pour chercher un courant d'air ou un tirage. Monoxyde : un malaise pres d'un
+ * appareil a combustion, ou un detecteur qui sonne, veut la sortie et le 144 ou le 118.
  *
  * Exceptions, une raison par ligne :
  *   [{ "phrase": "la phrase entiere", "page": "/adresse/", "raison": "pourquoi" }]
@@ -339,8 +340,42 @@ export function gestesFlamme(textes) {
   return out;
 }
 
-/** Les gestes dangereux : odeur de gaz et flamme. */
-export const dangers = (textes) => [...gestesGaz(textes), ...gestesFlamme(textes)];
+/*
+ * Monoxyde : maux de tete, nausees, vertiges pres d'un appareil a combustion, ou un
+ * detecteur qui sonne. Le passage dit de sortir et donne le 144 ou le 118. « On
+ * coupe l'appareil, on aere » ne suffit pas.
+ */
+const MALAISE = re("\\b(?:maux de tête|mal (?:à la|de) tête|nausées?|vertiges?|étourdissements?|Kopfschmerz\\p{L}*|Kopfweh|Übelkeit|Schwindel(?:gefühl\\p{L}*)?(?! (?:mit|von))|schwindlig)\\b");
+const SONNE = re("\\b(?:(?:détecteurs?|avertisseurs?)(?! (?:de|d') ?(?:fumées?|mouvement|fuites?|eau))|\\p{L}*(?:CO|monoxid|Gas)[-‑]?(?:Warn\\p{L}*|\\p{L}*melder)|CO[-‑]Alarm|Melder)\\b[^.;!?]{0,60}\\b(?:sonn\\p{L}+|se déclench\\p{L}+|retentit|en alarme|alarme|piep\\p{L}*|schlägt|anschlägt|ertönt|auslös\\p{L}*|Alarm)\\b|\\b(?:schlägt|piept|ertönt) (?:der|ein|Ihr) (?:CO|Gas|Kohlenmonoxid)[-‑]?\\p{L}*melder\\b");
+const COMBUSTION = re("\\b(?:monoxyde|CO|gaz|mazout|chaudières?|poêles?|cheminées?|combustion|fumées?|brûleurs?|chauffe-eau|chauffages?|inserts?|conduits?|\\p{L}*monoxid\\p{L}*|\\p{L}*gas\\p{L}*|\\p{L}*heizung\\p{L}*|\\p{L}*[oö]fen|\\p{L}*ofens?|\\p{L}*kessel\\p{L}*|Kamin\\p{L}*|Cheminée\\p{L}*|Verbrennung\\p{L}*|Therme\\p{L}*|Rauch\\p{L}*)\\b");
+const PILE = re("\\b(?:piles?|Batterien?)\\b");
+const AU_DEHORS = re("\\b(?:à l'air libre|an die frische Luft)\\b");
+const SECOURS_CO = re("\\b(?:144|118)\\b");
+
+/** Les passages sur un malaise ou un detecteur qui sonne, sans la sortie ou sans le numero. */
+export function gestesMonoxyde(textes) {
+  const suite = textes.flatMap((t, n) => phrases(t.replace(/[\u00a0\u202f\u2009]/g, " ").replace(/[’ʼ]/g, "'").replace(/[*_#|]+/g, " ")).map((phrase) => ({ n, phrase })));
+  const out = [];
+  let jusqua = -1;
+  suite.forEach(({ n, phrase }, i) => {
+    const m = phrase.match(SONNE) ?? phrase.match(MALAISE);
+    if (!m || i <= jusqua || PILE.test(phrase)) return;
+    /* La phrase d'avant, puis la suite jusqu'a la question suivante. */
+    let fin = i + 1;
+    while (fin < suite.length && fin <= i + SUITE && !(suite[fin].phrase.endsWith("?") && suite[fin].n !== n)) fin += 1;
+    const passage = suite.slice(Math.max(0, i - 2), fin);
+    if (!SONNE.test(phrase) && !suite.slice(Math.max(0, i - 6), fin).some((x) => COMBUSTION.test(x.phrase))) return;
+    jusqua = fin - 1;
+    const sortie = passage.some((x) => SORTIR.test(x.phrase) || AU_DEHORS.test(x.phrase));
+    const numero = passage.some((x) => SECOURS_CO.test(x.phrase));
+    if (sortie && numero) return;
+    out.push({ regle: "monoxyde", phrase, extrait: m[0], geste: [sortie ? "" : "ne dit pas de sortir", numero ? "" : "ni 144 ni 118"].filter(Boolean).join(", ") });
+  });
+  return out;
+}
+
+/** Les gestes dangereux : odeur de gaz, flamme, monoxyde. */
+export const dangers = (textes) => [...gestesGaz(textes), ...gestesFlamme(textes), ...gestesMonoxyde(textes)];
 
 /** Les fichiers de textes, hors du site ou dans ses sources : gestes dangereux seulement. */
 export function controlerTextes(dossier) {
@@ -353,7 +388,7 @@ export function controlerTextes(dossier) {
     if (!/\.(?:md|txt|csv|json|jsonl|html|[cm]?[jt]sx?)$/i.test(chemin) || !fs.statSync(chemin).isFile()) continue;
     lus += 1;
     const t = fs.readFileSync(chemin, "utf8");
-    if (!/ga[sz]/i.test(t) && !FLAMME.test(t) && !ESSAI_NOMME.test(t)) continue;
+    if (!/ga[sz]/i.test(t) && !FLAMME.test(t) && !ESSAI_NOMME.test(t) && !MALAISE.test(t) && !SONNE.test(t)) continue;
     const textes = /\.html$/i.test(chemin) ? [...lignes(t), ...textesStructures(t).textes]
       : /\.(?:json|jsonl|[cm]?[jt]sx?)$/i.test(chemin) ? [...chaines(t).flatMap((x) => x.split("\n")), ...(/x$/i.test(chemin) ? lignes(t) : [])]
         : t.split("\n");
@@ -433,7 +468,7 @@ export function controlerPromesses(dossier, { exceptions = [], sans = [], tout =
       for (const { regle, extrait } of jugees.get(id)) noter(regle, phrase, extrait, ou);
     }
     const texte = html.replace(/[\u00a0\u202f]|&nbsp;/g, " ");
-    if (ODEUR.test(texte) || FLAMME.test(texte) || ESSAI_NOMME.test(texte)) {
+    if (ODEUR.test(texte) || FLAMME.test(texte) || ESSAI_NOMME.test(texte) || MALAISE.test(texte) || SONNE.test(texte)) {
       const corps = lignes(html.replace(/<head\b[\s\S]*?<\/head>/i, ""));
       for (const [ou, textes] of [["texte", corps], ["donnees structurees", textesStructures(html).textes]]) for (const x of dangers(textes)) noter(x.regle, x.phrase, x.extrait, ou);
     }
@@ -472,10 +507,11 @@ function principal() {
     const r = controlerTextes(gaz);
     if (r.lus === 0) throw new Error("aucun texte lu");
     if (json) fs.writeFileSync(json, `${JSON.stringify(r, null, 1)}\n`);
-    if (r.refus.length === 0) return console.log(`GARDE_GAZ_OK ${r.lus} fichier(s) lus, ni geste dangereux pres d'une odeur de gaz, ni flamme pour chercher l'air`);
+    if (r.refus.length === 0) return console.log(`GARDE_GAZ_OK ${r.lus} fichier(s) lus, ni geste dangereux pres d'une odeur de gaz, ni flamme pour chercher l'air, ni malaise sans la sortie et le numero`);
     console.error(`GARDE_GAZ_FAIL ${r.refus.length} phrase(s), ${r.lus} fichier(s) lus :`);
     for (const x of r.refus) console.error(`  - ${x.fichier} : « ${x.phrase.slice(0, 260)} » [${x.geste}]`);
     if (r.refus.some((x) => x.regle === "gaz")) console.error("Gaz : mettre la consigne commune, au mot pres : CONSIGNES.gaz, src/components/socle/consignes.ts.");
+    if (r.refus.some((x) => x.regle === "monoxyde")) console.error("Monoxyde : dire de sortir d'abord, puis d'appeler de dehors le 144 ou le 118.");
     if (r.refus.some((x) => x.regle === "flamme")) console.error("Flamme : une bande de papier fin montre le meme courant d'air, une lampe de poche les memes reflets.");
     process.exit(1);
   }
@@ -497,7 +533,7 @@ function principal() {
     console.error(`GARDE_PROMESSES_FAIL ${r.refus.length} phrase(s) promettent au nom de l'entreprise :`);
     for (const x of r.refus.slice(0, 60)) console.error(`  - ${dire(x)}`);
     if (r.refus.length > 60) console.error(`  (+${r.refus.length - 60}, tout voir : --json)`);
-    console.error("En faire un conseil au client (« Demandez... », « Fragen Sie... »), ou l'ecrire dans promesses-exceptions.json avec sa raison. Regle « gaz » : mettre la consigne commune, CONSIGNES.gaz. Regle « flamme » : une bande de papier fin ou une lampe de poche a la place.");
+    console.error("En faire un conseil au client (« Demandez... », « Fragen Sie... »), ou l'ecrire dans promesses-exceptions.json avec sa raison. Regle « gaz » : mettre la consigne commune, CONSIGNES.gaz. Regle « flamme » : une bande de papier fin ou une lampe de poche a la place. Regle « monoxyde » : dire de sortir et donner le 144 ou le 118.");
     process.exit(1);
   }
   console.log(`GARDE_PROMESSES_OK ${r.pages} page(s) lues, aucune promesse au nom de l'entreprise`);

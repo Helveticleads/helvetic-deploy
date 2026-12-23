@@ -10,7 +10,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { AVIS, REGLES, controlerPromesses, promesses, gestesFlamme, gestesGaz } from "./garde-promesses.mjs";
+import { AVIS, REGLES, controlerPromesses, promesses, gestesFlamme, gestesGaz, gestesMonoxyde } from "./garde-promesses.mjs";
 
 const garde = path.join(path.dirname(fileURLToPath(import.meta.url)), "garde-promesses.mjs");
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "preuve-promesses-"));
@@ -275,6 +275,31 @@ for (const t of [
 ]) dire(gestesFlamme([t]).length === 0, "vert  flamme", t);
 dire(gestesFlamme(["Gas", "Flamme und heisse Luft an einem Punkt", "Nur, wenn Kochfeld und Glas dafür freigegeben sind"]).length === 0, "vert  flamme, un tableau de credences");
 dire(controlerPromesses(site({ "/": { lang: "de-CH", corps: "<p>Halten Sie eine Kerze ans Fenster und suchen Sie die Zugluft.</p>" } })).refus.some((x) => x.regle === "flamme"), "rouge flamme, dans une page");
+
+/* 9. Le monoxyde : sortir, et un numero. */
+for (const [manque, ...t] of [
+  [/sortir.*144/, "Maux de tête près du poêle : on coupe l'appareil, on aère."],
+  [/sortir.*144/, "Le détecteur sonne. On coupe la chaudière et on aère."],
+  [/sortir/, "Nausées ou vertiges près d'une chaudière à gaz : appelez le 144."],
+  [/144/, "Monoxyde de carbone", "Maux de tête, nausées, vertiges.", "Sortez tous."],
+  [/sortir.*144/, "Kopfschmerzen und Übelkeit bei laufender Heizung: Gerät ausschalten und lüften."],
+  [/sortir/, "Der CO-Melder schlägt Alarm: Wählen Sie 118."],
+  [/144/, "Schwindel neben dem Ofen: Gehen Sie an die frische Luft."],
+  [/sortir.*144/, "Der Kohlenmonoxidmelder piept: Fenster auf und Fachbetrieb anfragen."],
+]) {
+  const r = gestesMonoxyde(t);
+  dire(r.length === 1 && manque.test(r[0].geste), "rouge monoxyde", r[0]?.geste ?? t.join(" "));
+}
+for (const t of [
+  ["Maux de tête, nausées, vertiges près d'un poêle : sortez tous, puis appelez de dehors le 144 ou le 118."],
+  ["Que faire si le détecteur de monoxyde sonne ?", "Sortez avec tout le monde.", "Appelez le 118 depuis dehors."],
+  ["Kopfschmerzen, Übelkeit oder Schwindel bei laufender Heizung: alle hinaus, dann draussen 144 wählen."],
+  ["Der CO-Melder schlägt Alarm.", "Verlassen Sie das Haus und rufen Sie draussen 118 an."],
+  ["Les solvants de cette peinture donnent parfois des maux de tête."],
+  ["Le détecteur bipe : changez la pile, il ne sonne pas pour rien."],
+  ["Posez un détecteur de monoxyde près de la chambre."],
+  ["Der Schwindel mit falschen Kaminfegern: Verlangen Sie den Ausweis."],
+]) dire(gestesMonoxyde(t).length === 0, "vert  monoxyde", gestesMonoxyde(t)[0]?.geste ?? t.join(" ").slice(0, 80));
 
 const pageGaz = (lang, corps, tete = "") => controlerPromesses(site({ "/": { lang, corps, tete } })).refus.filter((x) => x.regle === "gaz");
 dire(pageGaz("fr-CH", "<h2>Odeur de gaz</h2><ol><li>Sortez.</li><li>Fermez le <strong>robinet de gaz</strong>.</li></ol>").length === 1, "rouge gaz, une liste dans une page");

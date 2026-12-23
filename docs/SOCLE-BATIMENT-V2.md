@@ -591,6 +591,9 @@ node scripts/garde-promesses-commune.mjs dist/public
   courant d'air ou un tirage, ou lire les reflets d'un vitrage. Une bande de papier fin
   ou une lampe de poche montre la même chose. `--gaz`
   juge aussi cette règle.
+- **Monoxyde**, règle « monoxyde » : maux de tête, nausées ou vertiges près d'un
+  appareil à combustion, ou un détecteur qui sonne. Le passage dit de sortir et donne
+  le 144 ou le 118 ; « on coupe l'appareil, on aère » seul est refusé.
 - Un conseil n'excuse pas la promesse qui le suit après « ; » ou « nous ».
 - **Avis**, ou refus avec `--tout` : rapport ou document promis, contrôle final,
   interlocuteur unique, transparence. Glaserei, sanitaer, ramonage et toiture ont
@@ -652,3 +655,4 @@ plus simple est de relancer `poser-v2.mjs` : il ne remplace que ces fichiers.
 | 23.12.2026 | menu : une seule entrée active, celle de l'adresse, à défaut celle qui contient le lien ; un seul trait à la fois ; refus 19 ; sur ordinateur, les groupes prennent toute la largeur jusqu'à l'encadré d'urgence | `src/components/layout/Header.tsx`, `src/components/socle/socle-v2.css`, `scripts/garde-socle-v2.mjs`, `scripts/socle-manifeste.json` ; retirer du site une règle qui masque le trait d'une famille sans lien `aria-current` : elle masquerait le seul trait |
 | 23.12.2026 | tableaux : au téléphone, une carte par ligne (§ 7) | `src/components/socle/Tableau.tsx` et `src/components/socle/tableau.css` (nouveaux, facultatifs), à la place des `<table>` coupés à droite ; `scripts/socle-manifeste.json` |
 | 23.12.2026 | garde commune : odeur de gaz renvoyée au formulaire, flamme pour chercher l'air (§ 14) | `scripts/garde-promesses-commune.mjs`, `scripts/socle-manifeste.json` |
+| 23.12.2026 | garde commune : monoxyde, sortir et le numéro (§ 14) | `scripts/garde-promesses-commune.mjs`, `scripts/socle-manifeste.json` |
