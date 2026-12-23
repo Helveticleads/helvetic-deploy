@@ -10,7 +10,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { AVIS, REGLES, controlerPromesses, promesses, gestesGaz } from "./garde-promesses.mjs";
+import { AVIS, REGLES, controlerPromesses, promesses, gestesFlamme, gestesGaz } from "./garde-promesses.mjs";
 
 const garde = path.join(path.dirname(fileURLToPath(import.meta.url)), "garde-promesses.mjs");
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "preuve-promesses-"));
@@ -225,6 +225,57 @@ for (const t of [
   ["Une odeur de gaz d'égout ? Versez de l'eau dans le siphon et aérez."], ["Gasgeruch: hinaus und 118. Die Feuerwehr wird den Gashahn schliessen."],
   ["Odeur de gaz : sortez.", "Après l'appel, fermez la porte et attendez votre service du gaz."], ["Bei Gasgeruch das Gebäude verlassen und von draussen den Gasversorger alarmieren."],
 ]) dire(gaz(...t).length === 0, "vert  gaz", gaz(...t)[0]?.phrase ?? t[0].slice(0, 70));
+/* 7. L'odeur de gaz renvoyee au formulaire. */
+for (const t of [
+  ["Odeur de gaz : décrivez la situation via le formulaire."],
+  ["Que faire en cas d'odeur de gaz ?", "Remplissez le formulaire."],
+  ["Vous sentez une odeur de gaz. Le formulaire est lu en priorité."],
+  ["Gasgeruch: 118: Formular parallel für Folgereparatur."],
+  ["Über das Formular melden Sie Totalausfall oder Gasgeruch."],
+]) dire(gaz(...t).some((x) => /^formulaire/.test(x.geste)), "rouge gaz au formulaire", t.join(" "));
+for (const t of [
+  ["Odeur de gaz : sortez et appelez le 118. Le formulaire vient après."],
+  ["Gasgeruch nie mit Formular ersetzen: Feuerwehr 118 hat Vorrang."],
+  ["Gasgeruch: hinaus, dann 118. Das Formular ist für später."],
+  ["Was tun bei Gasgeruch?", CONSIGNE.de, "Formular ausfüllen"],
+  ["Odeur de gaz", "Formulaire de contact"],
+  ["Le formulaire sert aussi pour une chaudière à gaz."],
+]) dire(gaz(...t).length === 0, "vert  gaz et formulaire", gaz(...t)[0]?.phrase ?? t.join(" ").slice(0, 80));
+
+/* 8. La flamme pour chercher l'air. */
+for (const t of [
+  "Passez une bougie le long du joint : si la flamme bouge, l'air passe.",
+  "Approchez un briquet de la fenêtre pour repérer le courant d'air.",
+  "Un bâton d'encens aide à détecter les infiltrations d'air.",
+  "Prenez une bougie. Si elle vacille devant la porte, le joint est usé.",
+  "Pour tester le tirage, tenez une allumette devant le conduit.",
+  "Halten Sie eine Kerze an den Fensterrahmen: Flackert sie, ist die Dichtung alt.",
+  "Mit einem Feuerzeug finden Sie die Zugluft am Fenster.",
+  "Ein Räucherstäbchen zeigt den Luftzug.",
+  "Prüfen Sie den Zug im Kamin mit einem Streichholz.",
+  /* Trois anciens textes de glaserei, mot pour mot. */
+  "Bei Wind eine Kerze oder ein Räucherstäbchen langsam dem Rahmen entlangführen, weit weg von Vorhängen. Flackert die Flamme, zieht es dort.",
+  "Dann drückt der Wind genau auf eine kleine Lücke. Meist liegt sie an einer Ecke, wo die Dichtung geschrumpft ist. Der Kerzentest bei solchem Wetter findet sie am ehesten.",
+  "Mit einem Feuerzeug vor dem Glas lassen sich vier Spiegelbilder sehen. Hat eines eine andere Farbe, liegt dort die Wärmeschutzschicht.",
+  "Le test de la bougie suffit souvent.",
+]) dire(gestesFlamme([t]).length === 1, "rouge flamme", t);
+for (const t of [
+  "Passez une bande de papier fin le long du joint.",
+  "Ne cherchez jamais un courant d'air avec une bougie.",
+  "Prenez une feuille de papier, pas une bougie, pour repérer le courant d'air.",
+  "Halten Sie keine Kerze ans Fenster, um Zugluft zu suchen.",
+  "Eine Kerze ist zum Prüfen der Dichtung nicht geeignet.",
+  "Une bougie oubliée près d'une fenêtre peut mettre le feu au rideau.",
+  "Le professionnel vérifie la bougie d'allumage et le tirage du brûleur.",
+  "Lassen Sie Kerzen nie unbeaufsichtigt brennen.",
+  /* Les textes actuels de glaserei. */
+  "Bei Wind einen Streifen Seidenpapier langsam dem Rahmen entlangführen. Bewegt er sich, zieht es dort. Nehmen Sie dafür keine Kerze.",
+  "Mit einer kleinen Taschenlampe vor dem Glas lassen sich vier Spiegelbilder sehen.",
+  "Verzichten Sie auf den Kerzentest.",
+]) dire(gestesFlamme([t]).length === 0, "vert  flamme", t);
+dire(gestesFlamme(["Gas", "Flamme und heisse Luft an einem Punkt", "Nur, wenn Kochfeld und Glas dafür freigegeben sind"]).length === 0, "vert  flamme, un tableau de credences");
+dire(controlerPromesses(site({ "/": { lang: "de-CH", corps: "<p>Halten Sie eine Kerze ans Fenster und suchen Sie die Zugluft.</p>" } })).refus.some((x) => x.regle === "flamme"), "rouge flamme, dans une page");
+
 const pageGaz = (lang, corps, tete = "") => controlerPromesses(site({ "/": { lang, corps, tete } })).refus.filter((x) => x.regle === "gaz");
 dire(pageGaz("fr-CH", "<h2>Odeur de gaz</h2><ol><li>Sortez.</li><li>Fermez le <strong>robinet de gaz</strong>.</li></ol>").length === 1, "rouge gaz, une liste dans une page");
 dire(pageGaz("de-CH", "<p>Gut.</p>", LD({ "@type": "Question", name: "Was bei Gasgeruch?", acceptedAnswer: { text: "Fenster öffnen, Hahn schliessen, 118." } })).length === 1, "rouge gaz, reponse de FAQ dans les donnees structurees");

@@ -20,10 +20,12 @@
  *   --exceptions <f>      sinon `scripts/promesses-exceptions.json` du dossier courant
  *   --json <f>            ecrit le detail
  *   --gaz <dossier>       a la place d'un build : lit des textes (textes/, src/...) et
- *                         n'y juge que l'odeur de gaz
+ *                         n'y juge que l'odeur de gaz et les flammes
  *
  * Odeur de gaz : refuse, dans le meme passage, fermer un robinet ou couper le gaz,
- * aerer comme une tache a part, frapper chez les voisins. La phrase commune passe.
+ * aerer comme une tache a part, frapper chez les voisins, et renvoyer au formulaire
+ * sans dire de sortir. La phrase commune passe. Flamme : refuse bougie, briquet ou
+ * encens pour chercher un courant d'air ou un tirage.
  *
  * Exceptions, une raison par ligne :
  *   [{ "phrase": "la phrase entiere", "page": "/adresse/", "raison": "pourquoi" }]
@@ -266,6 +268,8 @@ const AUTRE_SUJET = re("\\b(?:monoxyde|fumées?|humidité|condensation|\\p{L}*mo
 const EN_SORTANT = new RegExp(re("\\bouvrez les fenêtres en passant\\b|\\bFenster auf, alle hinaus\\b").source, "giu");
 const SANS_ATTENDRE = new RegExp(re("\\b(?:sans (?:attendre|tarder|délai)|ohne zu zögern|n'oubliez pas|vergessen Sie nicht)\\b").source, "giu");
 const PAR_UN_AUTRE = re("\\b(?:pompiers|distributeur|service du gaz|professionnel|Feuerwehr|Gasversorger|Pikettdienst|Fachperson|Fachbetrieb)\\b.*\\b(?:doi\\p{L}+|peu\\p{L}+|va|vont|vien\\p{L}+|wird|werden|darf|dürfen|muss|müssen|kann|können)\\b|\\b(?:laiss\\p{L}+|lassen Sie)\\b");
+const FORMULAIRE = re("\\b(?:formulaire|\\p{L}*formular\\p{L}*|en ligne|online|Anfrage)\\b");
+const SORTIR = re("\\b(?:sort(?:ez|ir)|quitt(?:ez|er)|évacu(?:ez|er)|dehors|verlassen|hinaus|raus|draussen|ins Freie)\\b");
 /** Apres l'odeur, ce qu'on lit encore comme sa consigne. */
 const SUITE = 8;
 
@@ -275,6 +279,14 @@ export function gestesGaz(textes) {
   const out = new Map();
   suite.forEach((odeur, i) => {
     if (!ODEUR.test(odeur.phrase)) return;
+    /* Renvoyee au formulaire, dans sa phrase, la suivante ou la reponse a sa question, sans dire de sortir. */
+    const pres = suite.slice(Math.max(0, i - 2), i + 5).filter((x) => x.n === odeur.n || (odeur.phrase.endsWith("?") && x.n > odeur.n && !x.phrase.endsWith("?")));
+    if (!pres.some((x) => SORTIR.test(x.phrase))) {
+      for (const x of pres.filter((y) => y === odeur || y === suite[i + 1])) {
+        const m = x.phrase.endsWith("?") ? null : x.phrase.match(FORMULAIRE);
+        if (m && !NEGATION.test(x.phrase.slice(0, m.index).split(/[,;:.!?]/).at(-1))) out.set(x.phrase, { regle: "gaz", phrase: x.phrase, extrait: m[0], geste: "formulaire, sans dire de sortir" });
+      }
+    }
     for (let j = Math.max(0, i - 2); j <= i + SUITE && j < suite.length; j += 1) {
       const { n, phrase } = suite[j];
       if (j < i && n !== odeur.n) continue;
@@ -295,7 +307,42 @@ export function gestesGaz(textes) {
   return [...out.values()];
 }
 
-/** Les fichiers de textes, hors du site ou dans ses sources : odeur de gaz seulement. */
+/*
+ * Bougie, briquet, encens pour chercher un courant d'air ou un tirage, ou pour
+ * lire les reflets d'un vitrage : le feu pres d'un rideau, d'un joint ou d'un
+ * conduit. Une bande de papier fin, ou une lampe de poche, suffit.
+ */
+const FLAMME = re("\\b(?:bougies?(?! (?:d'(?:allumage|ionisation)|de préchauffage))|chandelles?|briquets?|allumettes?|encens|flamme nue|papier enflammé|Kerzen?|Kerzenflamme|Teelicht\\p{L}*|Feuerzeuge?|Streich(?:holz|hölzer)|Zündh(?:olz|ölzer)|Räucherst\\p{L}+|offene Flamme|brennendes Papier)\\b");
+const ESSAI = re("\\b(?:pass(?:ez|er)|approch(?:ez|er)|promen(?:ez|er)|déplac(?:ez|er)|ten(?:ez|ir)|test(?:ez|er)?|vérifi(?:ez|er)|cherch(?:ez|er)|repér(?:ez|er)|détect(?:ez|er)|localis(?:ez|er)|vacill\\p{L}+|boug\\p{L}+|halten|\\p{L}*führen|bewegen|voir|compt(?:ez|er)|sehen|sieht|zählen|prüf\\p{L}*|test\\p{L}*|such\\p{L}+|find\\p{L}+|erkenn\\p{L}+|aufspüren|flacker\\p{L}*|zeig\\p{L}+|hilft)\\b");
+const AIR = re("\\b(?:courants? d'air|tirage|infiltrations?|fuites?|étanch\\p{L}*|joints?|air froid|fenêtres?|portes?|conduits?|cheminée|hotte|grilles?|Zugluft|Luftzug|Zug|undicht\\p{L}*|\\p{L}*dicht(?:ung|heit|igkeit)\\p{L}*|\\p{L}*fenster\\p{L}*|\\p{L}*türe?n?|Kamin\\p{L}*|Rahmen|kalte Luft|Lüftung\\p{L}*|Abzug|reflets?|Spiegelbild\\p{L}*|\\p{L}*schicht\\p{L}*)\\b");
+/* L'essai a la bougie, nomme : son but est dit. */
+const ESSAI_NOMME = re("\\b(?:(?:test|essai)s? (?:de la|à la|avec une|du|au) (?:bougie|briquet|flamme)|(?:Kerzen|Flammen|Feuerzeug|Räucher)(?:test|probe)s?)\\b");
+const RENONCER = re("\\b(?:évit(?:ez|er)|renonc(?:ez|er)|verzicht\\p{L}*|vermeid\\p{L}*)\\b");
+const DECONSEILLE = re("\\b(?:nicht|ungeeignet|gefährlich|verboten|tabu|dangereu\\p{L}+|interdit\\p{L}*|à éviter|à proscrire|proscri\\p{L}+)\\b");
+
+/** Les flammes qu'un texte fait servir a chercher l'air. */
+export function gestesFlamme(textes) {
+  const out = [];
+  for (const t of textes) {
+    const suite = phrases(t.replace(/[\u00a0\u202f\u2009]/g, " ").replace(/[’ʼ]/g, "'").replace(/[*_#|]+/g, " "));
+    suite.forEach((phrase, i) => {
+      const nomme = phrase.match(ESSAI_NOMME);
+      const m = nomme ?? phrase.match(FLAMME);
+      if (!m || phrase.endsWith("?")) return;
+      const ensemble = `${phrase} ${suite[i + 1] ?? ""}`;
+      if (!nomme && (!ESSAI.test(ensemble) || !AIR.test(ensemble))) return;
+      const avant = phrase.slice(0, m.index).replace(SANS_ATTENDRE, " ").split(/[,;:.!?]/).at(-1);
+      if (NEGATION.test(avant) || RENONCER.test(avant) || DECONSEILLE.test(phrase.slice(m.index + m[0].length))) return;
+      out.push({ regle: "flamme", phrase, extrait: m[0], geste: "flamme" });
+    });
+  }
+  return out;
+}
+
+/** Les gestes dangereux : odeur de gaz et flamme. */
+export const dangers = (textes) => [...gestesGaz(textes), ...gestesFlamme(textes)];
+
+/** Les fichiers de textes, hors du site ou dans ses sources : gestes dangereux seulement. */
 export function controlerTextes(dossier) {
   const out = [];
   let lus = 0;
@@ -306,11 +353,11 @@ export function controlerTextes(dossier) {
     if (!/\.(?:md|txt|csv|json|jsonl|html|[cm]?[jt]sx?)$/i.test(chemin) || !fs.statSync(chemin).isFile()) continue;
     lus += 1;
     const t = fs.readFileSync(chemin, "utf8");
-    if (!/ga[sz]/i.test(t)) continue;
+    if (!/ga[sz]/i.test(t) && !FLAMME.test(t) && !ESSAI_NOMME.test(t)) continue;
     const textes = /\.html$/i.test(chemin) ? [...lignes(t), ...textesStructures(t).textes]
       : /\.(?:json|jsonl|[cm]?[jt]sx?)$/i.test(chemin) ? [...chaines(t).flatMap((x) => x.split("\n")), ...(/x$/i.test(chemin) ? lignes(t) : [])]
         : t.split("\n");
-    for (const x of gestesGaz(textes)) out.push({ ...x, fichier: f || path.basename(chemin) });
+    for (const x of dangers(textes)) out.push({ ...x, fichier: f || path.basename(chemin) });
   }
   return { lus, refus: out };
 }
@@ -385,9 +432,10 @@ export function controlerPromesses(dossier, { exceptions = [], sans = [], tout =
       if (!jugees.has(id)) jugees.set(id, promesses(phrase, langue));
       for (const { regle, extrait } of jugees.get(id)) noter(regle, phrase, extrait, ou);
     }
-    if (ODEUR.test(html.replace(/[\u00a0\u202f]|&nbsp;/g, " "))) {
+    const texte = html.replace(/[\u00a0\u202f]|&nbsp;/g, " ");
+    if (ODEUR.test(texte) || FLAMME.test(texte) || ESSAI_NOMME.test(texte)) {
       const corps = lignes(html.replace(/<head\b[\s\S]*?<\/head>/i, ""));
-      for (const [ou, textes] of [["texte", corps], ["donnees structurees", textesStructures(html).textes]]) for (const x of gestesGaz(textes)) noter(x.regle, x.phrase, x.extrait, ou);
+      for (const [ou, textes] of [["texte", corps], ["donnees structurees", textesStructures(html).textes]]) for (const x of dangers(textes)) noter(x.regle, x.phrase, x.extrait, ou);
     }
   }
   const toutes = [...trouvees.values()].map((x) => ({ ...x, pages: [...x.pages], ou: [...x.ou] })).sort((a, b) => a.regle.localeCompare(b.regle) || b.pages.length - a.pages.length);
@@ -424,10 +472,11 @@ function principal() {
     const r = controlerTextes(gaz);
     if (r.lus === 0) throw new Error("aucun texte lu");
     if (json) fs.writeFileSync(json, `${JSON.stringify(r, null, 1)}\n`);
-    if (r.refus.length === 0) return console.log(`GARDE_GAZ_OK ${r.lus} fichier(s) lus, aucun geste dangereux pres d'une odeur de gaz`);
+    if (r.refus.length === 0) return console.log(`GARDE_GAZ_OK ${r.lus} fichier(s) lus, ni geste dangereux pres d'une odeur de gaz, ni flamme pour chercher l'air`);
     console.error(`GARDE_GAZ_FAIL ${r.refus.length} phrase(s), ${r.lus} fichier(s) lus :`);
     for (const x of r.refus) console.error(`  - ${x.fichier} : « ${x.phrase.slice(0, 260)} » [${x.geste}]`);
-    console.error("Mettre la consigne commune, au mot pres : CONSIGNES.gaz, src/components/socle/consignes.ts.");
+    if (r.refus.some((x) => x.regle === "gaz")) console.error("Gaz : mettre la consigne commune, au mot pres : CONSIGNES.gaz, src/components/socle/consignes.ts.");
+    if (r.refus.some((x) => x.regle === "flamme")) console.error("Flamme : une bande de papier fin montre le meme courant d'air, une lampe de poche les memes reflets.");
     process.exit(1);
   }
   if (!dossier || !fs.existsSync(dossier)) throw new Error("usage : node garde-promesses.mjs <dossier construit> [--tout] [--scripts] [--sans /famille/] [--exceptions f] [--json f]");
@@ -448,7 +497,7 @@ function principal() {
     console.error(`GARDE_PROMESSES_FAIL ${r.refus.length} phrase(s) promettent au nom de l'entreprise :`);
     for (const x of r.refus.slice(0, 60)) console.error(`  - ${dire(x)}`);
     if (r.refus.length > 60) console.error(`  (+${r.refus.length - 60}, tout voir : --json)`);
-    console.error("En faire un conseil au client (« Demandez... », « Fragen Sie... »), ou l'ecrire dans promesses-exceptions.json avec sa raison. Regle « gaz » : mettre la consigne commune, CONSIGNES.gaz.");
+    console.error("En faire un conseil au client (« Demandez... », « Fragen Sie... »), ou l'ecrire dans promesses-exceptions.json avec sa raison. Regle « gaz » : mettre la consigne commune, CONSIGNES.gaz. Regle « flamme » : une bande de papier fin ou une lampe de poche a la place.");
     process.exit(1);
   }
   console.log(`GARDE_PROMESSES_OK ${r.pages} page(s) lues, aucune promesse au nom de l'entreprise`);
