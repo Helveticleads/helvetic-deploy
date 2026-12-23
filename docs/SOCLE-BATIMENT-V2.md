@@ -142,8 +142,8 @@ second essai.
 ### Les clés
 
 `cles` décrit ce que le formulaire du site envoie **aujourd'hui** : rien ne se
-retire ni ne se renomme. Relevé dans le code des 8 formulaires et comparé à leurs
-65 corps d'accueil enregistrés, le 23.12.2026 :
+retire ni ne se renomme. Relevé dans le code des 9 formulaires et comparé à leurs
+73 corps d'accueil enregistrés, le 23.12.2026 :
 
 | Site | `identite` | `stepAnswers` | `sansReponse` | `rappel` | `ville` | `message` | `messageVide` | autre |
 |---|---|---|---|---|---|---|---|---|
@@ -155,6 +155,7 @@ retire ni ne se renomme. Relevé dans le code des 8 formulaires et comparé à l
 | kaminfeger | prenom-nom | installation, profil, adresse | absente | absent | **telle-quelle** | libre | absent | |
 | plomberie | un-champ | installation, profil | **vide** | absent | nettoyee | installation | absent | |
 | sanitaer | un-champ | installation, profil, adresse | absente | lien-de-rappel | **telle-quelle** | libre | absent | |
+| isolation | prenom-nom | installation, profil | absente | absent | nettoyee | installation | absent | |
 
 - `ville` n'a que deux cas : la saisie sans ses espaces de bord, ou telle quelle.
 - « installation » dans `message` : `[Installation: <valeur>]`, suivi du texte libre
@@ -494,7 +495,7 @@ médiane de 3 ; 433 pages lues, 0 erreur, balises de tête conservées :
 |---|---|
 | `preuve-v2.mjs` | chaque refus, un exemple vert et un exemple rouge ; pose ; `lastmod` |
 | `controle-hydratation.mjs` | un site en `hydrateRoot` garde son HTML et sa tête de page |
-| `preuve-cles.mjs` | les clés des 8 sites, `npa` et `canton` |
+| `preuve-cles.mjs` | les clés des sites de la table, `npa` et `canton` |
 | `preuve-version.mjs <étiquette>` | sans `garde_socle_version`, le travail d'avant à l'octet près |
 
 `preuve-v2.mjs` a besoin de TypeScript pour le refus 13. Sur un poste, lui désigner
@@ -514,3 +515,4 @@ plus simple est de relancer `poser-v2.mjs` : il ne remplace que ces fichiers.
 | Date | Changement | À reprendre dans le site |
 |---|---|---|
 | 23.12.2026 | refus 3 : liste des pages fusionnées, table `fusions` de `scripts/redirections-declarees.json` (§ 9). Un site sans page fusionnée n'a rien à écrire | `scripts/garde-socle-v2.mjs`, `scripts/garde-liens.mjs`, `scripts/socle-manifeste.json` |
+| 23.12.2026 | refus 8 : isolation entre dans `CLES_SITES` (§ 5) | `scripts/garde-socle-v2.mjs`, `scripts/socle-manifeste.json` ; seulement isolation |

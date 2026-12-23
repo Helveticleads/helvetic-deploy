@@ -117,7 +117,7 @@
     {
       "source": "../../ops/garde-socle-v2/verifier-v2.mjs",
       "chemin": "scripts/garde-socle-v2.mjs",
-      "empreinte": "9cb5dae0c31eb9f172b3c93eb817dcf0340cc9db23fcca2ddeeff4e3c44089a5"
+      "empreinte": "d651203ef275e6cc3c2da83d108a6aaf27027a32f9c431d92a36f1e11245f5e8"
     },
     {
       "source": "../../ops/garde-socle-v2/garde-liens.mjs",

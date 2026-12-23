@@ -47,6 +47,7 @@ export const CLES_SITES = {
   "helvetic-kaminfeger.ch": "prenom-nom|installation,profil,adresse|absente|absent|telle-quelle|libre|absent|brut",
   "helvetique-plomberie.ch": "un-champ|installation,profil|vide|absent|nettoyee|installation|absent|brut",
   "helvetic-sanitaer.ch": "un-champ|installation,profil,adresse|absente|lien-de-rappel|telle-quelle|libre|absent|brut",
+  "helvetique-isolation.ch": "prenom-nom|installation,profil|absente|absent|nettoyee|installation|absent|brut",
 };
 
 /** Un autre site du parc. */

@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 /**
  * PREUVE DES CLES : ce que `champsEnvoyes` (socle v2) prepare pour chacun des
- * huit sites de la vague 1, contre ce que leur formulaire envoie aujourd'hui.
+ * sites de CLES_SITES, contre ce que leur formulaire envoie aujourd'hui.
  *
- * Les attendus sont ecrits a la main, d'apres le code des huit formulaires et
- * leurs corps enregistres (65 envois d'accueil rejoues dans un navigateur le
- * 23.12.2026, tous identiques). Aucune coordonnee reelle : le depot est public.
+ * Les attendus sont ecrits a la main, d'apres le code des formulaires et leurs
+ * corps enregistres : 65 envois d'accueil des huit sites de la vague 1, rejoues
+ * dans un navigateur le 23.12.2026, et les 8 d'isolation, rejoues dans Node le
+ * meme jour ; tous identiques. Aucune coordonnee reelle : le depot est public.
  *
  *   node ops/garde-socle-v2/preuve-cles.mjs      (Node 22.18 ou plus)
  */
@@ -33,6 +34,7 @@ const ATTENDUS = {
   "helvetic-kaminfeger.ch": [{ prenom: "P", ville: " Ville ", message: " libre ", ...trois }, { message: undefined, ...deux }],
   "helvetique-plomberie.ch": [{ ville: "Ville", message: marque, ...deux }, { message: marque }],
   "helvetic-sanitaer.ch": [{ ville: " Ville ", message: " libre ", ...trois }, { message: undefined, ...deux }],
+  "helvetique-isolation.ch": [{ prenom: "P", ville: "Ville", message: marque, ...deux }, { message: marque }],
 };
 
 const trie = (o) => JSON.stringify(Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined).sort(([a], [b]) => a.localeCompare(b))));
@@ -61,5 +63,5 @@ comparer("code ou canton mal forme : ecarte", { a: lieuEnvoye({ npa: "12", canto
 /* Contre-epreuve : un mauvais reglage se voit. */
 const faux = trie(champsEnvoyes({ ...sanitaer, ville: "nettoyee" }, reponses, contact)) === trie({ ...commun, ...ATTENDUS["helvetic-sanitaer.ch"][0] });
 if (faux) { rates += 1; console.log("RATE la preuve ne voit pas un mauvais reglage"); }
-console.log(rates ? `\nPREUVE_CLES_FAIL ${rates}` : "\nPREUVE_CLES_OK huit sites, memes cles et memes valeurs qu'aujourd'hui");
+console.log(rates ? `\nPREUVE_CLES_FAIL ${rates}` : `\nPREUVE_CLES_OK ${Object.keys(CLES_SITES).length} sites, memes cles et memes valeurs qu'aujourd'hui`);
 process.exit(rates ? 1 : 0);
