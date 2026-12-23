@@ -47,8 +47,8 @@ export const MENU: Menu = {
 };
 ```
 
-**Famille** : `id`, `libelle`, `href` ; en option `libelleCourt`, `disposition`,
-`groupes`, `aide`, `carte`. Sans groupe, c'est un lien simple (Tarifs).
+**Famille** : `id`, `libelle`, `href` ; en option `debuts`, `libelleCourt`,
+`disposition`, `groupes`, `aide`, `carte`. Sans groupe, c'est un lien simple (Tarifs).
 
 **Groupe** : `titre`, `liens`, et `urgence: true` pour la colonne « Urgences ».
 
@@ -70,6 +70,9 @@ export const MENU: Menu = {
   s'écrire en condition (`cantons.length > 0 && { ... }`). Un groupe sans lien
   disparaît.
 - `href` s'écrit sans « / » final : le socle pose la forme `slashFinal` du site.
+- `debuts` : les autres débuts d'adresse de la famille. `href: "/kantone", debuts:
+  ["/staedte"]` souligne « Regionen » sur chaque ville, citée ou non dans le menu.
+  Un début appartient à une seule famille.
 - `libelleCourt` remplace `libelle` de 1 024 à 1 279 px. Il doit en être le début
   (« Störungen » pour « Störungen und Schäden ») : un lecteur d'écran lit le long.
 - La rubrique (`href` d'une famille) doit avoir sa page dans le build. Une route
@@ -358,7 +361,7 @@ node ./scripts/garde-socle.mjs && node ./scripts/garde-socle-v2.mjs && ... && no
 | 14 | l'espace devant « ? ! : ; » : insécable en français, aucune en allemand, y compris celle qu'ajoute une feuille de style (`content: attr(x) " : "`) |
 | 15 | un mot plus large que son bouton, dans le formulaire du socle, à 360 ou 390 px |
 | 16 | une page montre les contours des cantons sans que la source soit écrite dans les pages légales, ou la source est écrite sans contour |
-| 19 | deux entrées actives dans le menu d'une page servie : deux familles soulignées, ou deux liens annoncés « page actuelle » |
+| 19 | deux entrées actives dans le menu d'une page servie : deux familles soulignées, ou deux liens annoncés « page actuelle » ; ou aucune, quand les pages voisines (`/staedte/...`) en ont une : déclarer `debuts` (§ 2) |
 | 20 | une question affichée sans sa réponse dans le HTML envoyé, même repliée, ou une réponse des données structurées absente du texte ; `garde-faq.mjs`, aussi seule : `node scripts/garde-faq.mjs dist/public` |
 | 21 | une consigne de danger (« ne montez pas », « sortez », 118, 144) seulement dans une réponse repliée ou les données structurées ; le pied de page ne compte pas |
 
@@ -661,3 +664,4 @@ plus simple est de relancer `poser-v2.mjs` : il ne remplace que ces fichiers.
 | 23.12.2026 | garde commune : monoxyde, sortir et le numéro (§ 14) | `scripts/garde-promesses-commune.mjs`, `scripts/socle-manifeste.json` |
 | 23.12.2026 | refus 20, chaque réponse dans le HTML envoyé (§ 9) | `scripts/garde-faq.mjs` (nouveau), `scripts/garde-socle-v2.mjs`, `scripts/socle-manifeste.json` ; rendre les réponses repliées : `<details>`, panneau `hidden` avec son texte, ou `forceMount` chez Radix |
 | 23.12.2026 | refus 21, une consigne de danger se lit sans clic (§ 9) | `scripts/garde-faq.mjs`, `scripts/garde-socle-v2.mjs`, `scripts/socle-manifeste.json` ; écrire la consigne aussi en haut de la page |
+| 23.12.2026 | menu : `debuts`, plusieurs débuts d'adresse par famille (§ 2) ; refus 19 étendu aux pages sans famille active | `src/components/layout/Header.tsx`, `src/components/socle/contrat.ts`, `scripts/garde-socle-v2.mjs`, `scripts/socle-manifeste.json` ; dans `menu.ts`, `debuts` là où les villes ont une autre adresse que leur famille |

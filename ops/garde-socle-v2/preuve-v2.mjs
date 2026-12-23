@@ -188,15 +188,19 @@ rouge("16 une autre source ne suffit pas", await cantons("de-CH", "Quelle: swiss
 vert("16 carte tracee autrement, que la page dit de swisstopo", await cantons("de-CH", DU["de-CH"], "<p>Kantonsumriss: © swisstopo, swissBOUNDARIES3D.</p>"));
 
 /* 19. Une seule entree active : le menu d'une page rangee dans deux familles. */
-const actives = (page, familles, liens = []) => {
+const actives = (page, familles, liens = [], voisines = true) => {
   const d = construire(MODELE());
-  const f = path.join(d, page, "index.html");
-  let n = -1;
-  let html = fs.readFileSync(f, "utf8").replace(/<li class="s2-famille"/g, (x) => (familles.includes((n += 1)) ? `${x} data-actif="true"` : x));
-  for (const l of liens) html = html.replace(`<a href="${l}"`, `<a aria-current="page" href="${l}"`);
-  fs.writeFileSync(f, html);
+  const debut = page.split("/")[0];
+  for (const p of MODELE().pages.filter((x) => x === page || (voisines && page.includes("/") && x.startsWith(`${debut}/`)))) {
+    const f = path.join(d, p, "index.html");
+    let n = -1;
+    let html = fs.readFileSync(f, "utf8").replace(/<li class="s2-famille"/g, (x) => ((p === page ? familles : familles.slice(0, 1)).includes((n += 1)) ? `${x} data-actif="true"` : x));
+    if (p === page) for (const l of liens) html = html.replace(`<a href="${l}"`, `<a aria-current="page" href="${l}"`);
+    fs.writeFileSync(f, html);
+  }
   return garde(d);
 };
+rouge("19 une page voisine sans famille active (kaminfeger)", await actives("services/un", [0], ["/services/un/"], false), /^19:\/services\/.* et 1 autre\(s\) : aucune famille active.*debuts: \["\/services"\]/);
 vert("19 une famille active et son lien", await actives("services/un", [0], ["/services/un/"]));
 vert("19 aucune famille active", await actives("faq", []));
 rouge("19 deux familles actives (toiture, kaminfeger)", await actives("services/un", [0, 1]), /^19:.*2 familles actives/);

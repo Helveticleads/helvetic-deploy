@@ -490,7 +490,8 @@ export async function verifierPages(dossier, { redirections = [], fusionnees = n
   /* 20 et 21. Chaque reponse est dans le HTML envoye ; une consigne de danger se lit sans clic. */
   for (const d of controlerFaq(racine).defauts) defauts.push(`${/^consigne/.test(d.defaut) ? 21 : 20}:${direFaq(d)}`);
 
-  /* 19. Une seule entree active dans le menu. */
+  /* 19. Une seule entree active dans le menu, et la meme pour les pages voisines. */
+  const voisines = new Map();
   for (const p of pages) {
     const [nav] = lire(path.join(racine, p)).match(/<nav\b[^>]*\bid="menu-site"[\s\S]*?<\/nav>/) ?? [];
     if (!nav) continue;
@@ -498,6 +499,16 @@ export async function verifierPages(dossier, { redirections = [], fusionnees = n
     const courantes = (nav.match(/<a\b[^>]*\saria-current=/g) ?? []).length;
     if (actives > 1) defauts.push(`19:${adresse(p)} : ${actives} familles actives dans le menu, une au plus`);
     if (courantes > 1) defauts.push(`19:${adresse(p)} : ${courantes} liens annonces « page actuelle » dans le menu, un au plus`);
+    const [debut, suite] = adresse(p).split("/").filter(Boolean);
+    if (!suite) continue;
+    const v = voisines.get(debut) ?? { familles: new Set(), sans: [] };
+    voisines.set(debut, v);
+    for (const f of nav.split(/(?=<li\b[^>]*\bclass="s2-famille")/)) if (/^<li\b[^>]*\sdata-actif\b/.test(f)) v.familles.add(decoder((f.match(/<a\b[^>]*>([\s\S]*?)<\/a>/)?.[1] ?? "").replace(/<span[^>]*aria-hidden[\s\S]*?<\/span>/g, "").replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim());
+    if (actives === 0) v.sans.push(adresse(p));
+  }
+  /* Une ville citee dans le menu souligne sa famille, sa voisine non : la famille ne declare pas ce debut. */
+  for (const [debut, { familles, sans }] of voisines) {
+    if (familles.size === 1 && sans.length > 0) defauts.push(`19:${sans[0]}${sans.length > 1 ? ` et ${sans.length - 1} autre(s)` : ""} : aucune famille active, alors que « ${[...familles][0]} » l'est sur d'autres pages /${debut}/ : ajouter debuts: ["/${debut}"] a cette famille dans menu.ts`);
   }
 
   /* 16. La source des contours des cantons. */

@@ -66,6 +66,8 @@ export type DispositionPanneau = "colonnes" | "photo-gauche" | "liste-apercu";
 export type FamilleMenu = {
   /** Identifiant court et stable : « services », « zones ». Sert aux attributs id. */
   id: string;
+  /** Les autres debuts d'adresse de la famille : `href: "/kantone", debuts: ["/staedte"]` pour souligner chaque ville. */
+  debuts?: string[];
   libelle: string;
   /** De 1024 a 1279 px, si `libelle` est long. */
   libelleCourt?: string;
@@ -123,6 +125,9 @@ export function preparerMenu(menu: Menu): FamillePrete[] {
     return { ...f, groupes: groupes.filter((g) => !g.urgence), urgence: groupes.find((g) => g.urgence) };
   });
   if (familles.length > LIMITES.familles) refuser("menu", `${familles.length} familles, ${LIMITES.familles} au plus`);
+  const debuts = familles.flatMap((f) => [f.href, ...(f.debuts ?? [])].map(sansSlash));
+  const double = debuts.find((d, i) => debuts.indexOf(d) !== i);
+  if (double !== undefined) refuser("menu", `le debut d'adresse ${double} est declare deux fois`);
   if (new Set(familles.map((f) => f.id)).size !== familles.length) refuser("menu", "deux familles ont le meme id");
   return familles;
 }

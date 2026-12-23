@@ -75,13 +75,13 @@ function normaliserChemin(chemin: string): string {
 /** La page visee ; rien pour une ancre, qui mene a un endroit d'une page et non a une page. */
 const pageVisee = (href: string) => (href.includes("#") ? undefined : normaliserChemin(href));
 
-/* Une seule famille est celle de la page : celle de son adresse, la plus precise
- * d'abord ; a defaut, celle dont le menu contient son lien. */
+/* Une seule famille est celle de la page : celle de son adresse (`href` et `debuts`),
+ * la plus precise d'abord ; a defaut, celle dont le menu contient son lien. */
 function familleActive(courant: string): FamillePrete | undefined {
-  const base = (f: FamillePrete) => pageVisee(f.href) ?? "";
-  const parAdresse = FAMILLES.filter((f) => base(f) && (courant === base(f) || courant.startsWith(`${base(f)}/`)));
+  const debuts = FAMILLES.flatMap((f) => [f.href, ...(f.debuts ?? [])].map((href) => ({ f, base: pageVisee(href) })));
+  const parAdresse = debuts.filter(({ base }) => base && (courant === base || courant.startsWith(`${base}/`)));
   return (
-    parAdresse.sort((a, b) => base(b).length - base(a).length)[0] ??
+    parAdresse.sort((a, b) => b.base!.length - a.base!.length)[0]?.f ??
     FAMILLES.find((f) => [...f.groupes, ...(f.urgence ? [f.urgence] : [])].some((g) => g.liens.some((l) => pageVisee(l.href) === courant)))
   );
 }
