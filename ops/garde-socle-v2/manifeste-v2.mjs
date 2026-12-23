@@ -40,6 +40,8 @@ const GARDES = [
   ["verifier-v2.mjs", "garde-socle-v2.mjs"],
   ["garde-liens.mjs", "garde-liens.mjs"],
   ["garde-premier-rendu.mjs", "garde-premier-rendu.mjs"],
+  ["garde-adresse.mjs", "garde-adresse.mjs"],
+  ["garde-affichage.mjs", "garde-affichage.mjs"],
   ["garde-faq.mjs", "garde-faq.mjs"],
   ["lastmod.mjs", "lastmod.mjs"],
   ["garde-promesses.mjs", "garde-promesses-commune.mjs"],

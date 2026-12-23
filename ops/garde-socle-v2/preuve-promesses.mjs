@@ -68,6 +68,10 @@ const REFUSEES = [
   "Réponse dans l'heure",
   "Antwort innert 24 Stunden",
   "Innert 24 Stunden rufen wir Sie zurück.",
+  "Notez digicode et étage dans le formulaire.",
+  "Fotos und Zugangscode im Formular verkürzen die Vorbereitung.",
+  "Joignez une photo à votre demande.",
+  "Beschreiben Sie Ihre Anlage und legen Sie ein Foto bei.",
   "Un rapport vous est remis.",
   "Vous recevez un compte rendu.",
   "Le professionnel fournit une facture détaillée.",
@@ -115,6 +119,14 @@ const ACCEPTES = {
     fr: ["Un professionnel de votre région vous rappelle.", "Demandez sous combien de jours vous recevrez le devis.", "La commune donne sa réponse sous 30 jours.", "Réponse pendant les heures de bureau, du lundi au vendredi.", "Ce devis reste valable 30 jours."],
     de: ["Eine Fachperson aus Ihrer Region ruft Sie zurück.", "Fragen Sie, ob Sie innert 5 Tagen eine Antwort erhalten.", "Die Gemeinde antwortet innert 30 Tagen.", "Rückruf während der Bürozeiten, Montag bis Freitag.", "Die Offerte gilt 30 Tage."],
   },
+  acces: {
+    fr: ["N'écrivez ici aucun code d'entrée, ni quand votre logement est vide.", "Ne notez jamais votre digicode dans le formulaire.", "Un digicode d'immeuble rend l'attente inconfortable.", "Un logement vide accélère le chantier.", "Indiquez l'étage, sans le code d'accès."],
+    de: ["Schreiben Sie hier keinen Türcode und nicht, wann niemand zu Hause ist.", "Fotografieren Sie keine Schlüssel und keine Zugangscodes.", "Bei längerer Abwesenheit die Absperrung schliessen.", "Nennen Sie das Stockwerk, nie den Alarmcode.", "Türcodes, Alarmhinweise, Abwesenheiten und Schlüsselnummern gehören nicht in eine allgemeine Nachricht."],
+  },
+  photo: {
+    fr: ["Joignez des photos à votre dossier pour la commune.", "Envoyez les photos à votre assurance.", "Alertez la gérance avec des photos datées.", "Ne joignez pas de photo au formulaire.", "Photographiez les dégâts avant de nettoyer.", "Photo : exemple de chantier"],
+    de: ["Senden Sie die Fotos Ihrer Versicherung.", "Legen Sie der Gemeinde Fotos bei.", "Bitte keine Fotos im Formular.", "Fotografieren Sie den Schaden.", "Schadenbild im Formular nennen."],
+  },
   "document, etape, interlocuteur, transparence": {
     fr: ["Demandez un rapport écrit.", "Une attestation ne s'établit jamais sans passage."],
     de: ["Verlangen Sie einen schriftlichen Bericht.", "Fragen Sie nach einem Ansprechpartner."],
@@ -127,6 +139,9 @@ for (const [regle, langues] of Object.entries(ACCEPTES)) for (const [langue, lis
 const regles = [...new Set(REGLES.map((r) => r.regle))];
 dire(regles.every((r) => ["fr", "de"].every((l) => REGLES.some((x) => x.regle === r && x.langue === l))), "chaque regle existe dans les deux langues", regles.join(", "));
 dire(promesses("Demandez un devis ; nous sommes disponibles 24h/24.", "fr").length === 1, "rouge un conseil n'excuse pas la promesse qui le suit");
+
+for (const [l, t] of [["fr", "N'oubliez pas de noter le digicode."], ["de", "Vergessen Sie nicht: Türcode im Formular angeben."], ["fr", "Indiquez vos absences dans le message."], ["fr", "Cinq champs utiles: commune, appareil, depuis quand, refoulement oui/non, digicode."], ["fr", "Symptômes, commune, accès, étage, digicode → dossier enregistré, puis réponse."], ["fr", "Photos et digicode dans le formulaire réduisent le temps perdu sur place."], ["de", "Terminfenster und Zugangscode für Mehrfamilienhäuser helfen bei der Planung."], ["de", "Teilen Sie uns Ihre Abwesenheiten mit."], ["fr", "Précisez où se trouve la cachette de la clé."], ["de", "Schreiben Sie, ob der Schlüssel beim Nachbarn liegt."]]) dire(promesses(t, l).some((x) => x.regle === "acces"), `rouge ${l} acces`, t);
+for (const [l, t] of [["fr", "Décrivez votre façade dans le formulaire : surface, matériau, photos si possible."], ["fr", "Le formulaire reste le canal le plus simple pour joindre photos et contraintes."], ["de", "Formular: Symptome, Ofentyp, Fotos."], ["de", "Fotos und kurze Beschreibung im Formular helfen."]]) dire(promesses(t, l).some((x) => x.regle === "photo"), `rouge ${l} photo`, t);
 
 /* 3. Les endroits lus. */
 let n = 0;
@@ -149,6 +164,8 @@ for (const [nom, page, ou] of [
   ["description", { tete: `<meta name="description" content="${P}"/>` }, "description"],
   ["partage", { tete: `<meta property="og:description" content="${P}"/>` }, "description"],
   ["texte d'image", { corps: `<img alt="${P}"/>` }, "attribut"],
+  ["nom d'un champ", { corps: "<label>Code d'entrée <input/></label>" }, "champ"],
+  ["exemple dans un champ", { corps: '<input placeholder="Code d&#x27;entrée, étage, type de serrure"/>' }, "champ"],
   ["donnees structurees, reponse de FAQ", { tete: LD({ "@graph": [{ "@type": "Question", acceptedAnswer: { "@type": "Answer", text: `<p>${P}</p>` } }] }) }, "donnees structurees"],
   ["donnees structurees, horaires de minuit a minuit", { tete: LD({ "@type": "Service", hoursAvailable: { opens: "00:00", closes: "23:59" } }) }, "donnees structurees"],
 ]) {

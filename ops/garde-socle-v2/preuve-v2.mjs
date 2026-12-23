@@ -72,7 +72,7 @@ function construire(m) {
   return dossier;
 }
 const avec = (changer) => { const m = MODELE(); changer(m); return construire(m); };
-const garde = async (dossier, o = {}) => (await verifierPages(dossier, { js: false, ...o })).defauts;
+const garde = async (dossier, o = {}) => (await verifierPages(dossier, { js: false, affichage: false, ...o })).defauts;
 
 /* ------------------------------------------------------------------ */
 

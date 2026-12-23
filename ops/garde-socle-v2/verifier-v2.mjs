@@ -29,6 +29,8 @@ import { fileURLToPath } from "node:url";
 import { adresse, controlerJs, controlerLiens, formeDuSite, juge, lireFusions, lireRedirections, pagesHtml } from "./garde-liens.mjs";
 import { premierRendu } from "./garde-premier-rendu.mjs";
 import { controlerFaq, direFaq } from "./garde-faq.mjs";
+import { adressesFragiles } from "./garde-adresse.mjs";
+import { controlerAffichage } from "./garde-affichage.mjs";
 
 const lire = (p) => fs.readFileSync(p, "utf8");
 export const LIMITES = { familles: 6, groupes: 6, liens: 8, titre: 70, description: [70, 170], contraste: 4.5 };
@@ -358,7 +360,7 @@ export function doublesSauts(table) {
   return out;
 }
 
-export async function verifierPages(dossier, { redirections = [], fusionnees = new Map(), js = true, parGabarit = 5 } = {}) {
+export async function verifierPages(dossier, { redirections = [], fusionnees = new Map(), js = true, affichage = js, parGabarit = 5 } = {}) {
   const racine = path.resolve(dossier);
   const pages = pagesHtml(racine);
   const defauts = [];
@@ -487,6 +489,13 @@ export async function verifierPages(dossier, { redirections = [], fusionnees = n
   /* 15. Aucun mot plus large que son bouton, au telephone. */
   if (js) for (const x of await motsTropLarges(racine, domaine)) defauts.push(`15:${x} : ecrire la coupe prevue dans formulaire.ts, « Doppel\\u00ADverglasung »`);
 
+  /* 18. La page affichee est la page servie. */
+  if (affichage) {
+    const a = await controlerAffichage(racine);
+    defauts.push(...a.defauts.map((x) => `18:${x}`));
+    avis.push(...a.avis);
+  }
+
   /* 20 et 21. Chaque reponse est dans le HTML envoye ; une consigne de danger se lit sans clic. */
   for (const d of controlerFaq(racine).defauts) defauts.push(`${/^consigne/.test(d.defaut) ? 21 : 20}:${direFaq(d)}`);
 
@@ -544,6 +553,11 @@ async function principal() {
       for (const x of premierRendu(site).fautes) r.defauts.push(`13:${x}`);
     } catch (e) {
       r.defauts.push(`13:${e.message}`);
+    }
+    try {
+      for (const x of adressesFragiles(site).fautes) r.defauts.push(`17:${x} : retirer d'abord le « / » final de l'adresse`);
+    } catch (e) {
+      r.defauts.push(`17:${e.message}`);
     }
   }
   for (const a of r.avis ?? []) console.log(`avis : ${a}`);

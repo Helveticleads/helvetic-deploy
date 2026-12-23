@@ -21,7 +21,7 @@ aucune différence.
 | `src/components/layout/StickyMobileCTA.tsx` | socle v2 | barre collante du bas, dans une région nommée |
 | `src/components/socle/Formulaire.tsx`, `ChampVille.tsx`, `champs.ts`, `formulaire.css`, `ouvrir-formulaire.ts` | socle v2 | formulaire (§ 5) |
 | `src/components/socle/Lien.tsx` | socle v2 | lien interne à la forme `slashFinal` |
-| `scripts/garde-socle-v2.mjs`, `garde-liens.mjs`, `garde-premier-rendu.mjs`, `garde-promesses-commune.mjs`, `garde-faq.mjs`, `lastmod.mjs` | socle v2 | gardes (§ 9, 10, 13 et 14) |
+| `scripts/garde-socle-v2.mjs`, `garde-liens.mjs`, `garde-premier-rendu.mjs`, `garde-promesses-commune.mjs`, `garde-adresse.mjs`, `garde-affichage.mjs`, `garde-faq.mjs`, `lastmod.mjs` | socle v2 | gardes (§ 9, 10, 13 et 14) |
 | `deploy/csp-batiment.conf` | socle v2 | politique de sécurité en rapport seul (§ 11) |
 | `src/components/socle/contrat.ts` | socle v2 | forme des données, limites |
 | `src/components/socle/textes.ts` | socle v2 | textes des gabarits, FR et DE |
@@ -361,6 +361,8 @@ node ./scripts/garde-socle.mjs && node ./scripts/garde-socle-v2.mjs && ... && no
 | 14 | l'espace devant « ? ! : ; » : insécable en français, aucune en allemand, y compris celle qu'ajoute une feuille de style (`content: attr(x) " : "`) |
 | 15 | un mot plus large que son bouton, dans le formulaire du socle, à 360 ou 390 px |
 | 16 | une page montre les contours des cantons sans que la source soit écrite dans les pages légales, ou la source est écrite sans contour |
+| 17 | le code compare ou cherche l'adresse du navigateur sans lui retirer son « / » final (§ 13) |
+| 18 | la page affichée n'est pas la page servie : autre titre, texte vide (§ 13) |
 | 19 | deux entrées actives dans le menu d'une page servie : deux familles soulignées, ou deux liens annoncés « page actuelle » ; ou aucune, quand les pages voisines (`/staedte/...`) en ont une : déclarer `debuts` (§ 2) |
 | 20 | une question affichée sans sa réponse dans le HTML envoyé, même repliée, ou une réponse des données structurées absente du texte ; `garde-faq.mjs`, aussi seule : `node scripts/garde-faq.mjs dist/public` |
 | 21 | une consigne de danger (« ne montez pas », « sortez », 118, 144) seulement dans une réponse repliée ou les données structurées ; le pied de page ne compte pas |
@@ -563,6 +565,43 @@ médiane de 3 ; 433 pages lues, 0 erreur, balises de tête conservées :
 | article | 8,80 s | 2,93 s | 0, inchangé |
 
 
+### L'adresse et son « / » final
+
+Le site est servi avec « / » final. Un code qui compare l'adresse du navigateur à
+« /impressum » ne reconnaît pas « /impressum/ ». Vécu le 23.12.2026, en ligne : une
+page légale montrait le texte d'une autre, une autre se vidait. Le HTML servi
+était juste. Retirer la barre avant de comparer :
+
+```ts
+const adresse = location.replace(/(.)\/+$/, "$1");
+```
+
+`src/main.tsx` a le même défaut sur les sites servis avec « / » final : il
+précharge la mauvaise page pour chaque adresse fixe (`/faq/`, `/contact/`...). La
+ligne juste :
+
+```ts
+const path = window.location.pathname.replace(/(.)\/+$/, "$1") || "/";
+```
+
+**Refus 17**, `garde-adresse.mjs` : il lit tout `src/` et suit l'adresse dans les
+variables, les fonctions et les propriétés de composants. Rien à craindre sur un
+site `slashFinal: false`. Exception, avec sa raison : `// adresse-ok : ...`.
+
+**Refus 18**, `garde-affichage.mjs` : il ouvre dans un navigateur chaque page légale,
+avec et sans « / » final puis par un clic depuis l'accueil, et une page de chaque
+famille. Il compare titre, h1 et texte à la page servie, au chargement et cinq
+secondes après. Le texte qui s'efface un instant puis revient donne un avis ; un
+refus avec `--strict`. Les deux se lancent aussi seuls, sur un site sans socle v2.
+
+Mesuré en ligne le 23.12.2026, téléphone, processeur ralenti quatre fois :
+| Page de toiture | Texte absent | CLS | Avec la ligne corrigée |
+|---|---|---|---|
+| `/contact/` | 260 ms | 0,42 | 0 ms, CLS 0 |
+| `/faq/` | 273 ms | 0,42 | 0 ms, CLS 0 |
+| `/mentions-legales/` | 263 ms | 0,35 | 0 ms, CLS 0 |
+| `/villes/nyon/`, témoin | 0 ms | 0 | 0 ms, CLS 0 |
+
 ## 14. La garde des promesses
 
 Décision de Frédéric, 23.12.2026, pour les 29 sites : rien n'est promis au nom de
@@ -585,6 +624,11 @@ node scripts/garde-promesses-commune.mjs dist/public
 - **Accepté** : le conseil au client (« Demandez... », « Fragen Sie... », « ...
   erfragen »), une question, une négation, ce que le site fait lui-même (« vous
   rappelle », le formulaire ouvert à toute heure), les numéros de secours.
+- **Refusé aussi**, dans les deux langues : inviter à écrire un code d'entrée ou
+  d'alarme, une cachette de clé ou une absence (« Notez digicode et étage dans le
+  formulaire »), y compris par le nom ou l'exemple d'un champ ; inviter à joindre une
+  photo à la demande. Juste : l'interdire, et les photos pour la commune, la
+  gérance ou l'assurance.
 - **Odeur de gaz**, règle « gaz » : dans le même passage, question et réponse
   comprises, rien ne fait fermer un robinet ou couper le gaz, aérer comme une tâche
   à part, ni frapper chez les voisins. « Hahn schliessen » compte aussi, sans le mot
@@ -631,6 +675,7 @@ node scripts/garde-promesses-commune.mjs dist/public
 | `preuve-cles.mjs` | les clés des sites de la table, `npa` et `canton` |
 | `preuve-promesses.mjs` | chaque promesse refusée, chaque conseil accepté, en français et en allemand |
 | `preuve-faq.mjs` | refus 20 : accordéon vide, `<details>` vide, réponse balisée absente ou différente |
+| `preuve-adresse.mjs`, `preuve-affichage.mjs` | refus 17 et 18, et la ligne de `main.tsx` avec et sans « / » final |
 | `preuve-version.mjs <étiquette>` | sans `garde_socle_version`, le travail d'avant à l'octet près |
 
 `preuve-v2.mjs` a besoin de TypeScript pour le refus 13. Sur un poste, lui désigner
@@ -660,6 +705,8 @@ plus simple est de relancer `poser-v2.mjs` : il ne remplace que ces fichiers.
 | 23.12.2026 | contours des 26 cantons, un seul jeu (§ 7) | `src/components/socle/cantons.svg` ; « © swisstopo » dans les mentions légales du site qui s'en sert |
 | 23.12.2026 | refus 16, la source des contours (§ 7) | `scripts/garde-socle-v2.mjs`, `scripts/socle-manifeste.json` ; la ligne dans les pages légales |
 | 23.12.2026 | champ « Précisions » chez vitrerie, plomberie et isolation ; phrase sous le champ libre de tous les sites (§ 5) | `Formulaire.tsx`, `formulaire.css`, `textes.ts` dans `src/components/socle/`, `scripts/garde-socle-v2.mjs`, `scripts/socle-manifeste.json` ; ces trois sites : la ligne `cles` de `formulaire.ts` |
+| 23.12.2026 | refus 17 et 18, l'adresse et la page affichée (§ 13) | `scripts/garde-adresse.mjs` et `scripts/garde-affichage.mjs` (nouveaux), `scripts/garde-socle-v2.mjs`, `scripts/garde-liens.mjs`, `scripts/socle-manifeste.json` ; **corriger la ligne de `src/main.tsx`**, sinon refus 17 |
+| 23.12.2026 | garde commune : codes d'entrée, clés, absences et photos (§ 14) | `scripts/garde-promesses-commune.mjs`, `scripts/socle-manifeste.json` |
 | 23.12.2026 | odeur de gaz : consigne commune (§ 7) et règle « gaz » de la garde commune (§ 14) | `src/components/socle/consignes.ts` (nouveau), à importer à la place de la phrase du site ; `scripts/garde-promesses-commune.mjs`, `scripts/socle-manifeste.json` |
 | 23.12.2026 | menu : une seule entrée active, celle de l'adresse, à défaut celle qui contient le lien ; un seul trait à la fois ; refus 19 ; sur ordinateur, les groupes prennent toute la largeur jusqu'à l'encadré d'urgence | `src/components/layout/Header.tsx`, `src/components/socle/socle-v2.css`, `scripts/garde-socle-v2.mjs`, `scripts/socle-manifeste.json` ; retirer du site une règle qui masque le trait d'une famille sans lien `aria-current` : elle masquerait le seul trait |
 | 23.12.2026 | tableaux : au téléphone, une carte par ligne (§ 7) | `src/components/socle/Tableau.tsx` et `src/components/socle/tableau.css` (nouveaux, facultatifs), à la place des `<table>` coupés à droite ; `scripts/socle-manifeste.json` |

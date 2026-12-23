@@ -157,17 +157,27 @@
     {
       "source": "../../ops/garde-socle-v2/verifier-v2.mjs",
       "chemin": "scripts/garde-socle-v2.mjs",
-      "empreinte": "e535e61a9662c1ef53439b5c8c513edb5d68e8bdfae9f0a202958e91de97a300"
+      "empreinte": "d2e46d78c4371b02500e1d1a96b9112937ae5a22a78b82ccc8fe8614838f37a1"
     },
     {
       "source": "../../ops/garde-socle-v2/garde-liens.mjs",
       "chemin": "scripts/garde-liens.mjs",
-      "empreinte": "b5c5394c73159e6b083fa0cceeb939b798a1b574d40547e3cfc531dafc1da913"
+      "empreinte": "833590d6284bf79f4a5917839327885d92080a4697ac942cd7c8a7cbb5b30aa7"
     },
     {
       "source": "../../ops/garde-socle-v2/garde-premier-rendu.mjs",
       "chemin": "scripts/garde-premier-rendu.mjs",
       "empreinte": "e529197c95092b68b91d76a3dbe603359768ea1bf68c67f8ba2a4b43c7dd7dc7"
+    },
+    {
+      "source": "../../ops/garde-socle-v2/garde-adresse.mjs",
+      "chemin": "scripts/garde-adresse.mjs",
+      "empreinte": "466c69bd45964fe28d3d68059120a32ee3dfc62fed4376995cd852a3eb9d29a0"
+    },
+    {
+      "source": "../../ops/garde-socle-v2/garde-affichage.mjs",
+      "chemin": "scripts/garde-affichage.mjs",
+      "empreinte": "6e477363315a29b44d513e60e3e8de1d65ffecb5e279c5a3257fcdc41440ca7e"
     },
     {
       "source": "../../ops/garde-socle-v2/garde-faq.mjs",
@@ -182,7 +192,7 @@
     {
       "source": "../../ops/garde-socle-v2/garde-promesses.mjs",
       "chemin": "scripts/garde-promesses-commune.mjs",
-      "empreinte": "6b2f781cf27d9926602a282167582a6b21faa59fce4134f959b2365ff5b408e0"
+      "empreinte": "6b4e576a51ba62431481a10d83a37fe8a4b884ec3e0edc920fe34a8450f52b94"
     }
   ]
 }

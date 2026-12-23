@@ -8,6 +8,10 @@
  * d'arrivee ou de reponse : refuses. Le conseil au client (« Demandez le prix avant », « Fragen
  * Sie nach ») et ce que le site fait lui-meme (« vous rappelle ») sont justes.
  *
+ * Elle refuse aussi une phrase qui invite a ecrire un code d'entree, une cachette
+ * de cle ou une absence, et une phrase qui invite a joindre une photo a la
+ * demande. Le conseil n'excuse pas ces deux-la ; une interdiction est juste.
+ *
  * Elle marche seule, sur n'importe quel dossier construit, socle v2 ou non :
  *   node garde-promesses.mjs <dist/public>
  * Options :
@@ -56,6 +60,17 @@ const DE = {
   preis: "(?:Preis\\p{L}*|Offerte|Kosten\\p{L}*|KV|Festpreis|\\p{L}*[zZ]uschl[aä]g\\p{L}*|Mehrkosten|Aufpreis|Tarif|Betrag|Angebot|Positionen)",
   avant: "(?:vorab|vorher|vorgängig|im Voraus|bevor|vor (?:dem|der|den|jedem|jeder|allen)?\\s?(?:kostenpflichtigen )?(?:Einsatz|Arbeit\\p{L}*|Beginn|Eingriff|Start|Montage|Reparatur|Anfahrt|Ausrücken|Termin|Auftrag))",
   wer: "(?:Fachbetrieb|Fachperson|Fachfirma|Betrieb|Handwerker|Monteur|Techniker|Glaser|Dachdecker|Installateur|Sanitär|Elektriker|Kaminfeger|Maler|Schlosser|Team)(?:s|e|es|en|er|ern|n|in|innen)?",
+};
+
+/* Une phrase entiere, deux-points et virgules compris. */
+const LOIN = "[^.!?]{0,140}";
+const INVITE = {
+  fr: "(?:not(?:ez|er)|indiqu(?:ez|er)|précis(?:ez|er)|donn(?:ez|er)|écri(?:vez|re)|ajout(?:ez|er)|joign(?:ez|ent)|joindre|mentionn(?:ez|er)|signal(?:ez|er)|envoy(?:ez|er)|communiqu(?:ez|er)|transmett(?:ez|re)|(?:dans|via|par) (?:le |votre |la )?(?:formulaire|message|demande)|formulaire|champs? utiles?|dossier)",
+  de: "(?:(?:nennen|geben|schreiben|notieren|ergänzen|vermerken|teilen|senden|beschreiben|fügen|legen|melden|erwähnen) Sie|\\p{L}*formular|in (?:der|die|Ihrer|Ihre) (?:Nachricht|Anfrage|Mitteilung)|angeben|nennen|mitteilen|beilegen|beschleunig\\p{L}+|helfen|hilft)",
+};
+const ACCES = {
+  fr: "(?:digicodes?|codes? (?:d'(?:accès|entrée|alarme|immeuble)|de l'(?:alarme|immeuble)|de la porte|du portail)|cachettes? d(?:e la |es |e )clés?|clés? (?:cachée?s?|sous le paillasson|chez (?:le|un|votre) voisin)|(?:votre|vos) absences?|dates? d'absence|vous (?:êtes|serez) absente?s?|(?:logement|maison|appartement) (?:est |sera |reste )?(?:vide|inoccupée?))",
+  de: "(?:\\p{L}*(?:türcode|zugangscode|eingangscode|alarmcode|zutrittscode)s?|code (?:der|zur|für die) (?:haustür|tür|alarmanlage)|schlüsselverstecks?|schlüssel (?:unter der matte|beim nachbarn)|(?:ihre|ihrer) abwesenheit(?:en)?|abwesenheiten|niemand zu hause|nicht zu hause)",
 };
 
 /*
@@ -127,7 +142,14 @@ export const REGLES = [
 
   /* « Soforthilfe » reste permis : c'est le nom des premiers gestes dans les guides. */
 
-  /* 8. Un avis, ou un refus avec --tout : ce que les gardes des sites tenaient en plus. */
+  /* 8. Ce que le client ne doit pas ecrire dans sa demande : codes, cles, absences. */
+  ["acces", "fr", `\\b${INVITE.fr}${LOIN}\\b${ACCES.fr}\\b|\\b${ACCES.fr}\\b${LOIN}\\b${INVITE.fr}`],
+  ["acces", "de", `\\b${INVITE.de}${LOIN}\\b${ACCES.de}\\b|\\b${ACCES.de}\\b${LOIN}\\b${INVITE.de}`],
+  /* 9. Une photo a joindre : le formulaire n'en recoit pas. */
+  ["photo", "fr", `\\b(?:joign\\p{L}+|joindre|envoy\\p{L}+|ajout\\p{L}+|téléverse\\p{L}*|transmett\\p{L}+|accompagn\\p{L}+|formulaire|contact)\\b${LOIN}\\bphotos?\\b|\\bphotos?\\b${LOIN}\\b(?:formulaire|bienvenues?|à joindre|jointes?)\\b|\\bphotos? si possible\\b`],
+  ["photo", "de", `\\b(?:legen|fügen|senden|schicken|hängen|laden|ergänzen|\\p{L}*formular)\\b${LOIN}\\b(?:Fotos?|Bilder|Aufnahmen)\\b|\\b(?:Fotos?|Bilder|Aufnahmen)\\b${LOIN}\\b(?:\\p{L}*formular|beilegen|beifügen|mitsenden|anhängen|hochladen|mitschicken)\\b`],
+
+  /* 10. Un avis, ou un refus avec --tout : ce que les gardes des sites tenaient en plus. */
   ["document", "fr", `\\b(?:rapport|compte[- ]rendu|certificat|photos?)s?\\b${ENTRE(25)}\\b(?:vous (?:est|sont) (?:remis|envoyé)|remise?s? (?:après|à la fin|en fin|sur place)|fournie?s? (?:après|à la fin))`],
   ["document", "fr", `\\bvous (?:recevez|remet|envoie|fournit|transmet)\\b${ENTRE(40)}\\b(?:devis|offre écrite|compte rendu|photos?|facture|rapport)`],
   ["document", "fr", `\\b(?:établit|fournit)\\b${ENTRE(30)}\\b(?:devis|facture|diagnostic|rapport)\\b|\\bannoncée?s? au devis\\b`],
@@ -159,11 +181,18 @@ const AUTORITE = re("\\b(?:commune|canton|autorités?|administration|office|trib
 /* Le formulaire est au site : il peut dire qu'il est ouvert a toute heure. */
 const AU_SITE = re("\\b(?:formulaire|en ligne|site|\\p{L}*formular|online)\\b");
 
+const SAISIE = new Set(["acces", "photo"]);
+/* « N'oubliez pas de noter » invite, malgre sa negation. */
+const RAPPEL = new RegExp(re("\\bn'oubliez pas\\b|\\bvergessen Sie nicht\\b").source, "giu");
+/* Des photos pour un autre que l'entreprise. */
+const DESTINATAIRE = re("\\b(?:commune|canton|autorités?|gérance|régie|syndic|bailleur|propriétaire|assurances?|assureur|Gemeinde|Kanton|Behörden?|\\p{L}*[vV]erwaltung|Vermieter\\p{L}*|Eigentümer\\p{L}*|\\p{L}*[vV]ersicherung)\\b");
+
 /** Les promesses d'une phrase : [{ regle, extrait }]. */
-export function promesses(phrase, langue) {
+export function promesses(phrase, langue, champ = false) {
   const p = phrase.replace(/[\u00a0\u202f\u2009]/g, " ").replace(/[’ʼ]/g, "'").replace(/(?:https?:\/|(?<=^|\s))\/[a-z][^\s]*/g, " ").replace(/\s+/g, " ").trim();
   if (p.endsWith("?") || /^\S*[a-z0-9]-\S*$/.test(p)) return []; /* une question, ou le nom d'une adresse */
   const out = new Map();
+  if (champ && ["fr", "de"].some((l) => (!langue || l === langue) && re(`\\b${ACCES[l]}\\b`).test(p)) && !NEGATION.test(p)) out.set("acces", p);
   for (const { regle, langue: l, motif } of REGLES) {
     if ((langue && l !== langue) || out.has(regle)) continue;
     for (const m of p.matchAll(motif)) {
@@ -171,7 +200,10 @@ export function promesses(phrase, langue) {
       const apres = p.slice(m.index + m[0].length);
       if (regle === "disponibilite" && (SECOURS.test(p) || AU_SITE.test(avant.slice(-40)))) continue;
       if (regle === "reponse" && AUTORITE.test(p)) continue;
-      if (regle !== "transparence" && NEGATION.test(avant.split(/[,;:.!?]/).at(-1).slice(-40) + m[0])) continue;
+      if (regle === "photo" && DESTINATAIRE.test(p)) continue;
+      const dit = SAISIE.has(regle) ? (avant + m[0]).replace(RAPPEL, " ") : avant.split(/[,;:.!?]/).at(-1).slice(-40) + m[0];
+      if (regle !== "transparence" && NEGATION.test(dit)) continue;
+      if (SAISIE.has(regle)) { out.set(regle, m[0]); break; }
       const conseils = [...avant.matchAll(new RegExp(CONSEIL[l].source, "giu"))];
       const dernier = conseils.at(-1);
       if (dernier && !RUPTURE.test(avant.slice(dernier.index + dernier[0].length))) continue;
@@ -226,12 +258,15 @@ const phrases = (ligne) => ligne.replace(/\s+/g, " ").split(/(?<=[.!?])\s+(?=[\p
 export function phrasesDePage(html) {
   const out = [];
   const ajouter = (ou, textes) => { for (const t of textes) for (const p of phrases(t)) out.push({ ou, phrase: p }); };
+  /* Un champ qui porte ce nom le demande, sans verbe. */
+  ajouter("champ", [...html.matchAll(/<label\b[^>]*>([\s\S]*?)<\/label>/gi)].flatMap((m) => lignes(m[1])));
+  ajouter("champ", [...html.matchAll(/\splaceholder="([^"]+)"/gi)].map((m) => decoder(m[1])));
   ajouter("texte", lignes(html.replace(/<head\b[\s\S]*?<\/head>/i, "")));
   ajouter("titre", [...html.matchAll(/<title\b[^>]*>([^<]*)/gi)].map((m) => decoder(m[1])));
   for (const m of html.matchAll(/<meta\b[^>]*>/gi)) {
     if (/\b(?:name|property)="(?:description|og:[a-z_:]*(?:title|description|alt)|twitter:[a-z:]*(?:title|description|alt))"/i.test(m[0])) ajouter("description", [decoder(m[0].match(/\bcontent="([^"]*)"/i)?.[1] ?? "")]);
   }
-  ajouter("attribut", [...html.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, "").matchAll(/\s(?:alt|title|aria-label|placeholder)="([^"]+)"/gi)].map((m) => decoder(m[1])));
+  ajouter("attribut", [...html.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, "").matchAll(/\s(?:alt|title|aria-label)="([^"]+)"/gi)].map((m) => decoder(m[1])));
   ajouter("donnees structurees", textesStructures(html).textes);
   return out;
 }
@@ -502,8 +537,8 @@ export function controlerPromesses(dossier, { exceptions = [], sans = [], tout =
     for (const t of consignesSousCoupe(html)) noter("coupee", t, "bloc coupe par le style", "style");
     for (const { ou, phrase } of dansLaPage) {
       if (ou !== "champ") consignes.push({ ou, phrase, noter });
-      const id = `${langue}|${phrase}`;
-      if (!jugees.has(id)) jugees.set(id, promesses(phrase, langue));
+      const id = `${langue}|${ou === "champ"}|${phrase}`;
+      if (!jugees.has(id)) jugees.set(id, promesses(phrase, langue, ou === "champ"));
       for (const { regle, extrait } of jugees.get(id)) noter(regle, phrase, extrait, ou);
     }
     const texte = html.replace(/[\u00a0\u202f]|&nbsp;/g, " ");
@@ -571,10 +606,10 @@ function principal() {
   if (r.scripts.length > 20) console.log(`avis : (+${r.scripts.length - 20} dans le JavaScript, tout voir : --json)`);
   if (r.avis.length > 20) console.log(`avis : (+${r.avis.length - 20}, tout voir : --json)`);
   if (r.refus.length > 0) {
-    console.error(`GARDE_PROMESSES_FAIL ${r.refus.length} phrase(s) promettent au nom de l'entreprise :`);
+    console.error(`GARDE_PROMESSES_FAIL ${r.refus.length} phrase(s) promettent au nom de l'entreprise, ou demandent ce qui ne doit pas s'ecrire :`);
     for (const x of r.refus.slice(0, 60)) console.error(`  - ${dire(x)}`);
     if (r.refus.length > 60) console.error(`  (+${r.refus.length - 60}, tout voir : --json)`);
-    console.error("En faire un conseil au client (« Demandez... », « Fragen Sie... »), ou l'ecrire dans promesses-exceptions.json avec sa raison. Regle « gaz » : mettre la consigne commune, CONSIGNES.gaz. Regle « flamme » : une bande de papier fin ou une lampe de poche a la place. Regle « monoxyde » : dire de sortir et donner le 144 ou le 118. Regle « coupee » : ecrire la consigne entiere, ou un resume qui n'en parle pas.");
+    console.error("En faire un conseil au client (« Demandez... », « Fragen Sie... »), ou l'ecrire dans promesses-exceptions.json avec sa raison. Regle « gaz » : mettre la consigne commune, CONSIGNES.gaz. Regle « flamme » : une bande de papier fin ou une lampe de poche a la place. Regle « monoxyde » : dire de sortir et donner le 144 ou le 118. Regle « coupee » : ecrire la consigne entiere, ou un resume qui n'en parle pas. Regles « acces » et « photo » : retirer l'invitation.");
     process.exit(1);
   }
   console.log(`GARDE_PROMESSES_OK ${r.pages} page(s) lues, aucune promesse au nom de l'entreprise`);
