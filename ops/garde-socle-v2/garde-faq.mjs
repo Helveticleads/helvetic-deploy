@@ -14,6 +14,10 @@
  *   - un `<details>` sans rien sous son titre ;
  *   - une reponse balisee (`acceptedAnswer`) absente du texte de la page.
  * Le menu, l'en-tete et les formulaires ne sont pas des questions.
+ *
+ * Une consigne de danger (« ne montez pas », « sortez », 118, 144) se lit aussi sans
+ * clic, dans le contenu de la page : jamais seulement dans une reponse repliee ni
+ * dans les donnees structurees.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -26,6 +30,15 @@ const texte = (html) => decoder(muet(html).replace(/<[^>]+>/g, " ")).replace(/\s
 /** Lettres et chiffres seulement : ni balise, ni espace, ni apostrophe ne separent deux textes egaux. */
 const cle = (html) => decoder(decoder(muet(html)).replace(/<\/?[a-z][^>]*>/gi, " ")).normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
 const attribut = (balise, nom) => balise.match(new RegExp(`\\s${nom}="([^"]*)"`, "i"))?.[1];
+/* Les consignes de danger. Un numero compte pres d'un mot d'appel : « 144 m2 » n'en est pas un. */
+const APPEL = "(?:appel\\p{L}*|compos\\p{L}+|pompiers?|secours|ambulance|urgences?|dehors|feu|danger|Feuerwehr|wähl\\p{L}*|ruf\\p{L}*|anruf\\p{L}*|Notruf\\p{L}*|\\p{L}*notruf|Ambulanz|Sanität\\p{L}*|draussen|Brand|Gefahr)";
+const mot = (source) => new RegExp(`(?<![\\p{L}\\p{N}])(?:${source})(?![\\p{L}\\p{N}])`, "iu");
+const CONSIGNES_DE_DANGER = [
+  ["118", mot(`${APPEL}(?:(?![\\p{L}\\p{N}]).{0,40}(?<![\\p{L}\\p{N}]))118|118(?:(?![\\p{L}\\p{N}]).{0,30}(?<![\\p{L}\\p{N}]))${APPEL}`)],
+  ["144", mot(`${APPEL}(?:(?![\\p{L}\\p{N}]).{0,40}(?<![\\p{L}\\p{N}]))144|144(?:(?![\\p{L}\\p{N}]).{0,30}(?<![\\p{L}\\p{N}]))${APPEL}`)],
+  ["ne pas monter", mot("ne (?:montez|grimpez) (?:pas|jamais|surtout pas)|ne pas (?:monter|grimper)|(?:steigen|klettern|gehen) Sie (?:nicht|nie|niemals|keinesfalls)(?: \\p{L}+)? (?:auf|aufs|hinauf)|nicht (?:selbst |selber )?aufs? (?:das |ein )?Dach")],
+  ["sortir", mot("sortez(?! (?:les|la|le|vos|votre|une?|des) )|quittez (?:les lieux|la maison|le logement|le bâtiment|l'immeuble)|évacuez|verlassen Sie|alle hinaus|sofort hinaus|ins Freie")],
+];
 /** En dessous, un panneau n'a pas de reponse. */
 const VIDE = 2;
 
@@ -47,25 +60,27 @@ function contenuDe(html, id) {
 /** Les questions et reponses des donnees structurees. */
 function balisees(html) {
   const out = [];
+  const textes = [];
   let illisible = false;
   for (const m of html.matchAll(/<script\b[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
     let lu;
     try { lu = JSON.parse(m[1]); } catch { illisible = true; continue; }
     (function parcourir(v) {
+      if (typeof v === "string") return textes.push(texte(v));
       if (Array.isArray(v)) return v.forEach(parcourir);
       if (!v || typeof v !== "object") return undefined;
       if (v.acceptedAnswer) for (const r of [v.acceptedAnswer].flat()) out.push({ question: String(v.name ?? ""), reponse: String(r?.text ?? "") });
       return Object.values(v).forEach(parcourir);
     })(lu);
   }
-  return { questions: out, illisible };
+  return { questions: out, textes, illisible };
 }
 
 /** Les defauts d'une page : [{ defaut, question }]. */
 export function defautsDeFaq(html) {
   const corps = html.replace(/<head\b[\s\S]*?<\/head>/i, " ");
   const page = cle(corps);
-  const { questions, illisible } = balisees(html);
+  const { questions, textes, illisible } = balisees(html);
   const defauts = [];
   if (illisible) defauts.push({ defaut: "donnees structurees illisibles", question: "" });
   const reponses = new Map();
@@ -82,6 +97,7 @@ export function defautsDeFaq(html) {
   }
 
   const contenu = muet(corps).replace(/<(header|nav|form)\b[\s\S]*?<\/\1>/gi, " ");
+  const replies = [];
   const vues = new Set();
   const manque = (question) => {
     const k = cle(question);
@@ -94,21 +110,36 @@ export function defautsDeFaq(html) {
     const [balise] = m[0].match(/^<button\b[^>]*>/i);
     const question = texte(m[1]);
     if (question.length < 5 || /^(?:combobox|tab|switch|menuitem)$/.test(attribut(balise, "role") ?? "") || attribut(balise, "aria-haspopup")) continue;
+    const ferme = attribut(balise, "aria-expanded") === "false";
     const accordeon = attribut(balise, "aria-expanded") !== undefined && /\sdata-(?:orientation|radix-collection-item)\b/i.test(balise);
-    if (!question.endsWith("?") && !reponses.has(cle(question)) && !accordeon) continue;
     const id = attribut(balise, "aria-controls");
     const panneau = id ? contenuDe(contenu, id) : null;
+    if (ferme && panneau) replies.push(panneau);
+    if (!question.endsWith("?") && !reponses.has(cle(question)) && !accordeon) continue;
     if (id) {
       if (panneau === null || cle(panneau).length < VIDE) manque(question);
       continue;
     }
     /* Sans `aria-controls` : ce qui suit, jusqu'a la question ou au titre d'apres. */
     const suite = contenu.slice(m.index + m[0].length).split(/<(?:button|h[1-6]|details|section|footer)\b|<\/(?:section|main)>/i)[0];
+    if (ferme) replies.push(suite);
     if (cle(suite).length < VIDE) manque(question);
   }
   for (const m of contenu.matchAll(/<details\b[^>]*>([\s\S]*?)<\/details>/gi)) {
     const [resume] = m[1].match(/<summary\b[\s\S]*?<\/summary>/i) ?? [""];
     if (cle(m[1].replace(resume, " ")).length < VIDE) manque(texte(resume));
+    if (!/^<details\b[^>]*\sopen\b/i.test(m[0])) replies.push(m[1].replace(resume, " "));
+  }
+
+  /* Ce qui se lit sans clic : le contenu de la page, sans le pied ni les reponses repliees. */
+  let visible = (contenu.match(/<main\b[\s\S]*<\/main>/i)?.[0] ?? contenu).replace(/<footer\b[\s\S]*?<\/footer>/gi, " ");
+  for (const r of replies) if (r.trim()) visible = visible.replace(r, () => " ");
+  const lu = texte(visible);
+  const caches = [...replies.map((r) => ["une reponse repliee", texte(r)]), ...textes.map((x) => ["les donnees structurees", x])];
+  for (const [consigne, motif] of CONSIGNES_DE_DANGER) {
+    if (motif.test(lu)) continue;
+    const c = caches.find(([, x]) => motif.test(x));
+    if (c) defauts.push({ defaut: `consigne de danger « ${consigne} » seulement dans ${c[0]}`, question: c[1].slice(Math.max(0, c[1].search(motif) - 40)) });
   }
   return defauts;
 }
@@ -146,6 +177,7 @@ if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import
     console.error(r.pages === 0 ? "GARDE_FAQ_FAIL aucune page lue" : `GARDE_FAQ_FAIL ${r.defauts.length} question(s), ${r.touchees} page(s) sur ${r.pages} :`);
     for (const d of r.defauts.slice(0, 40)) console.error(`  - ${direFaq(d)}`);
     if (r.defauts.length > 40) console.error(`  (+${r.defauts.length - 40}, tout voir : --json)`);
+    if (r.defauts.some((d) => /^consigne/.test(d.defaut))) console.error("Consigne de danger : l'ecrire aussi en haut de la page, sans clic. Odeur de gaz : CONSIGNES.gaz.");
     console.error("Rendre la reponse meme repliee : <details>, ou un panneau `hidden` avec son texte ; Radix : `forceMount`.");
     process.exit(1);
   }

@@ -487,8 +487,8 @@ export async function verifierPages(dossier, { redirections = [], fusionnees = n
   /* 15. Aucun mot plus large que son bouton, au telephone. */
   if (js) for (const x of await motsTropLarges(racine, domaine)) defauts.push(`15:${x} : ecrire la coupe prevue dans formulaire.ts, « Doppel\\u00ADverglasung »`);
 
-  /* 20. Chaque reponse est dans le HTML envoye. */
-  for (const d of controlerFaq(racine).defauts) defauts.push(`20:${direFaq(d)}`);
+  /* 20 et 21. Chaque reponse est dans le HTML envoye ; une consigne de danger se lit sans clic. */
+  for (const d of controlerFaq(racine).defauts) defauts.push(`${/^consigne/.test(d.defaut) ? 21 : 20}:${direFaq(d)}`);
 
   /* 19. Une seule entree active dans le menu. */
   for (const p of pages) {

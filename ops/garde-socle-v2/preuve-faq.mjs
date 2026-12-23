@@ -46,6 +46,32 @@ for (const [nom, html] of [
   dire(d.length === 0, `vert  ${nom}`, d.map((x) => `${x.defaut} ${x.question}`).join(" | "));
 }
 
+/* Une consigne de danger se lit sans clic. */
+const replie = (r) => `<details><summary>${Q}</summary><p>${r}</p></details>`;
+for (const [nom, html, motif] of [
+  ["118 dans une reponse repliee", page(replie("En cas de feu, appelez le 118.")), /« 118 ».*repliee/],
+  ["144 dans une reponse repliee", page(replie("Bei Atemnot wählen Sie 144.")), /« 144 »/],
+  ["ne montez pas (toiture)", page(replie("Ne montez pas sur le toit après la grêle.")), /ne pas monter/],
+  ["steigen Sie nicht", page(replie("Steigen Sie nicht aufs Dach.")), /ne pas monter/],
+  ["sortez", page(replie("Sortez avec tout le monde.")), /sortir/],
+  ["118 dans les donnees structurees seulement", page(`<p>${R}</p>`, LD(Q, "Feu : 118.")), /« 118 ».*donnees structurees/],
+  ["panneau `hidden`", page(`${bouton("Que faire", ' aria-controls="p9"')}<div id="p9" hidden><p>Appelez le 118.</p></div>`), /« 118 »/],
+  ["118 au pied de page seulement", page(`${replie("Appelez le 118.")}<footer><p>Pompiers : 118</p></footer>`), /« 118 »/],
+]) {
+  const d = defautsDeFaq(html).filter((x) => /^consigne/.test(x.defaut));
+  dire(d.some((x) => motif.test(x.defaut)), `rouge danger, ${nom}`, d.map((x) => x.defaut).join(" | "));
+}
+for (const [nom, html] of [
+  ["la consigne en haut et dans la reponse", page(`<p>Feu : sortez, puis appelez le 118.</p>${replie("Sortez et appelez le 118.")}`)],
+  ["la premiere reponse est ouverte", page(replie("Appelez le 118.").replace("<details>", '<details open="">'))],
+  ["144 metres carres", page(replie("Une façade de 144 m² demande un échafaudage."))],
+  ["sortez les meubles", page(replie("Sortez les meubles de la pièce avant les travaux."))],
+  ["aucune consigne", page(replie(R))],
+]) {
+  const d = defautsDeFaq(html).filter((x) => /^consigne/.test(x.defaut));
+  dire(d.length === 0, `vert  danger, ${nom}`, d.map((x) => x.defaut).join(" | "));
+}
+
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "preuve-faq-"));
 const garde = path.join(path.dirname(fileURLToPath(import.meta.url)), "garde-faq.mjs");
 const lancer = (...a) => spawnSync(process.execPath, [garde, ...a], { encoding: "utf8" });

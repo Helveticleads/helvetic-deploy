@@ -360,6 +360,7 @@ node ./scripts/garde-socle.mjs && node ./scripts/garde-socle-v2.mjs && ... && no
 | 16 | une page montre les contours des cantons sans que la source soit écrite dans les pages légales, ou la source est écrite sans contour |
 | 19 | deux entrées actives dans le menu d'une page servie : deux familles soulignées, ou deux liens annoncés « page actuelle » |
 | 20 | une question affichée sans sa réponse dans le HTML envoyé, même repliée, ou une réponse des données structurées absente du texte ; `garde-faq.mjs`, aussi seule : `node scripts/garde-faq.mjs dist/public` |
+| 21 | une consigne de danger (« ne montez pas », « sortez », 118, 144) seulement dans une réponse repliée ou les données structurées ; le pied de page ne compte pas |
 
 - Les familles `zones` et `guides` sont hors du refus 3 : leurs pages sont trop
   nombreuses pour le menu. Garder ces deux `id`.
@@ -659,3 +660,4 @@ plus simple est de relancer `poser-v2.mjs` : il ne remplace que ces fichiers.
 | 23.12.2026 | garde commune : odeur de gaz renvoyée au formulaire, flamme pour chercher l'air (§ 14) | `scripts/garde-promesses-commune.mjs`, `scripts/socle-manifeste.json` |
 | 23.12.2026 | garde commune : monoxyde, sortir et le numéro (§ 14) | `scripts/garde-promesses-commune.mjs`, `scripts/socle-manifeste.json` |
 | 23.12.2026 | refus 20, chaque réponse dans le HTML envoyé (§ 9) | `scripts/garde-faq.mjs` (nouveau), `scripts/garde-socle-v2.mjs`, `scripts/socle-manifeste.json` ; rendre les réponses repliées : `<details>`, panneau `hidden` avec son texte, ou `forceMount` chez Radix |
+| 23.12.2026 | refus 21, une consigne de danger se lit sans clic (§ 9) | `scripts/garde-faq.mjs`, `scripts/garde-socle-v2.mjs`, `scripts/socle-manifeste.json` ; écrire la consigne aussi en haut de la page |
