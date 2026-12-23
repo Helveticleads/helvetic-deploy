@@ -202,6 +202,11 @@ vert("19 aucune famille active", await actives("faq", []));
 rouge("19 deux familles actives (toiture, kaminfeger)", await actives("services/un", [0, 1]), /^19:.*2 familles actives/);
 rouge("19 deux liens annonces page actuelle", await actives("services/un", [0], ["/services/un/", "/villes/lausanne/"]), /^19:.*2 liens annonces/);
 
+/* 20. Les reponses des questions. */
+const faq = (dedans) => garde(avec((m) => { m.corps.faq = `<details><summary>Combien ça coûte ?</summary>${dedans}</details>`; }));
+vert("20 reponse repliee, dans le HTML", await faq("<p>Le prix dépend de l'accès.</p>"));
+rouge("20 question sans sa reponse", await faq(""), /^20:question sans sa reponse.*\/faq\//);
+
 /* L'espace fine posee au rendu (src/lib/fine.ts et fine-jsx), dans les deux langues. */
 const enUrl = (code) => `data:text/javascript,${encodeURIComponent(code)}`;
 registerHooks({

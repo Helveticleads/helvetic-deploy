@@ -21,7 +21,7 @@ aucune différence.
 | `src/components/layout/StickyMobileCTA.tsx` | socle v2 | barre collante du bas, dans une région nommée |
 | `src/components/socle/Formulaire.tsx`, `ChampVille.tsx`, `champs.ts`, `formulaire.css`, `ouvrir-formulaire.ts` | socle v2 | formulaire (§ 5) |
 | `src/components/socle/Lien.tsx` | socle v2 | lien interne à la forme `slashFinal` |
-| `scripts/garde-socle-v2.mjs`, `garde-liens.mjs`, `garde-premier-rendu.mjs`, `garde-promesses-commune.mjs`, `lastmod.mjs` | socle v2 | gardes (§ 9, 10, 13 et 14) |
+| `scripts/garde-socle-v2.mjs`, `garde-liens.mjs`, `garde-premier-rendu.mjs`, `garde-promesses-commune.mjs`, `garde-faq.mjs`, `lastmod.mjs` | socle v2 | gardes (§ 9, 10, 13 et 14) |
 | `deploy/csp-batiment.conf` | socle v2 | politique de sécurité en rapport seul (§ 11) |
 | `src/components/socle/contrat.ts` | socle v2 | forme des données, limites |
 | `src/components/socle/textes.ts` | socle v2 | textes des gabarits, FR et DE |
@@ -359,6 +359,7 @@ node ./scripts/garde-socle.mjs && node ./scripts/garde-socle-v2.mjs && ... && no
 | 15 | un mot plus large que son bouton, dans le formulaire du socle, à 360 ou 390 px |
 | 16 | une page montre les contours des cantons sans que la source soit écrite dans les pages légales, ou la source est écrite sans contour |
 | 19 | deux entrées actives dans le menu d'une page servie : deux familles soulignées, ou deux liens annoncés « page actuelle » |
+| 20 | une question affichée sans sa réponse dans le HTML envoyé, même repliée, ou une réponse des données structurées absente du texte ; `garde-faq.mjs`, aussi seule : `node scripts/garde-faq.mjs dist/public` |
 
 - Les familles `zones` et `guides` sont hors du refus 3 : leurs pages sont trop
   nombreuses pour le menu. Garder ces deux `id`.
@@ -622,6 +623,7 @@ node scripts/garde-promesses-commune.mjs dist/public
 | `controle-hydratation.mjs` | un site en `hydrateRoot` garde son HTML et sa tête de page |
 | `preuve-cles.mjs` | les clés des sites de la table, `npa` et `canton` |
 | `preuve-promesses.mjs` | chaque promesse refusée, chaque conseil accepté, en français et en allemand |
+| `preuve-faq.mjs` | refus 20 : accordéon vide, `<details>` vide, réponse balisée absente ou différente |
 | `preuve-version.mjs <étiquette>` | sans `garde_socle_version`, le travail d'avant à l'octet près |
 
 `preuve-v2.mjs` a besoin de TypeScript pour le refus 13. Sur un poste, lui désigner
@@ -656,3 +658,4 @@ plus simple est de relancer `poser-v2.mjs` : il ne remplace que ces fichiers.
 | 23.12.2026 | tableaux : au téléphone, une carte par ligne (§ 7) | `src/components/socle/Tableau.tsx` et `src/components/socle/tableau.css` (nouveaux, facultatifs), à la place des `<table>` coupés à droite ; `scripts/socle-manifeste.json` |
 | 23.12.2026 | garde commune : odeur de gaz renvoyée au formulaire, flamme pour chercher l'air (§ 14) | `scripts/garde-promesses-commune.mjs`, `scripts/socle-manifeste.json` |
 | 23.12.2026 | garde commune : monoxyde, sortir et le numéro (§ 14) | `scripts/garde-promesses-commune.mjs`, `scripts/socle-manifeste.json` |
+| 23.12.2026 | refus 20, chaque réponse dans le HTML envoyé (§ 9) | `scripts/garde-faq.mjs` (nouveau), `scripts/garde-socle-v2.mjs`, `scripts/socle-manifeste.json` ; rendre les réponses repliées : `<details>`, panneau `hidden` avec son texte, ou `forceMount` chez Radix |

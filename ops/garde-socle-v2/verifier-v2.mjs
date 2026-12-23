@@ -28,6 +28,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { adresse, controlerJs, controlerLiens, formeDuSite, juge, lireFusions, lireRedirections, pagesHtml } from "./garde-liens.mjs";
 import { premierRendu } from "./garde-premier-rendu.mjs";
+import { controlerFaq, direFaq } from "./garde-faq.mjs";
 
 const lire = (p) => fs.readFileSync(p, "utf8");
 export const LIMITES = { familles: 6, groupes: 6, liens: 8, titre: 70, description: [70, 170], contraste: 4.5 };
@@ -485,6 +486,9 @@ export async function verifierPages(dossier, { redirections = [], fusionnees = n
 
   /* 15. Aucun mot plus large que son bouton, au telephone. */
   if (js) for (const x of await motsTropLarges(racine, domaine)) defauts.push(`15:${x} : ecrire la coupe prevue dans formulaire.ts, « Doppel\\u00ADverglasung »`);
+
+  /* 20. Chaque reponse est dans le HTML envoye. */
+  for (const d of controlerFaq(racine).defauts) defauts.push(`20:${direFaq(d)}`);
 
   /* 19. Une seule entree active dans le menu. */
   for (const p of pages) {

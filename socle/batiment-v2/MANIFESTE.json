@@ -157,7 +157,7 @@
     {
       "source": "../../ops/garde-socle-v2/verifier-v2.mjs",
       "chemin": "scripts/garde-socle-v2.mjs",
-      "empreinte": "d63cc97dabd0eb4884d6770391cb69ae7c175a82ab9598d2bdf9908013a8000d"
+      "empreinte": "1ced06ade11e779c4a8416bfe0ce2b11846c3320711cec66432522b56966313f"
     },
     {
       "source": "../../ops/garde-socle-v2/garde-liens.mjs",
@@ -168,6 +168,11 @@
       "source": "../../ops/garde-socle-v2/garde-premier-rendu.mjs",
       "chemin": "scripts/garde-premier-rendu.mjs",
       "empreinte": "e529197c95092b68b91d76a3dbe603359768ea1bf68c67f8ba2a4b43c7dd7dc7"
+    },
+    {
+      "source": "../../ops/garde-socle-v2/garde-faq.mjs",
+      "chemin": "scripts/garde-faq.mjs",
+      "empreinte": "27caab1d60d81e8e4c255c25e6f000ab53d07916277339cee052716801944306"
     },
     {
       "source": "../../ops/garde-socle-v2/lastmod.mjs",
