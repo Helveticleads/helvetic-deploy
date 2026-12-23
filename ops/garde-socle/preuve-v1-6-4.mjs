@@ -171,7 +171,12 @@ constat(hero.split(`${BOUTON_HERO}Envoyer ma demande\n`).length === 2 && !/gratu
 constat(heroAncien.includes(`${BOUTON_HERO}Recevoir mon devis gratuit`), `contre-epreuve ${refAncienne} : le bouton disait « Recevoir mon devis gratuit »`);
 /* v1.6.5 (Frederic, 11.11) : le lien de confidentialite prend le « / » final ; meme substitution exacte dans l'ancien. */
 const heroAncienV165 = heroAncien.replace('<Link href="/politique-confidentialite" className', '<Link href="/politique-confidentialite/" className');
-const lignesDiff = hero.split("\n").filter((l, i) => l !== heroAncienV165.split("\n")[i]);
+/* Manifeste 12 (Frederic, 23.12.2026, question 95) : la phrase sur les donnees ; meme substitution exacte dans l'ancien. */
+const PHRASE_12 = "Vos données servent à traiter votre demande. Elles sont communiquées à l'entreprise qui vous répond.";
+const heroAncienM12 = heroAncienV165.replace("Vos données ne sont jamais revendues.", PHRASE_12);
+constat(hero.split(PHRASE_12).length === 2 && !hero.includes("jamais revendues"), "HeroForm : la phrase du manifeste 12, une seule fois, et plus l'ancienne");
+constat(heroAncien.includes("Vos données ne sont jamais revendues."), `contre-epreuve ${refAncienne} : l'ancien formulaire portait l'ancienne phrase`);
+const lignesDiff = hero.split("\n").filter((l, i) => l !== heroAncienM12.split("\n")[i]);
 constat(hero.split("\n").length === heroAncien.split("\n").length && lignesDiff.length === 1 && lignesDiff[0].includes("Envoyer ma demande"), "HeroForm : rien d'autre ne change (une seule ligne differente)");
 
 /* 4. Aucun fichier du socle ne promet un devis gratuit. */

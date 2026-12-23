@@ -119,7 +119,7 @@ for (const slash of [true, false]) {
 }
 
 const man = JSON.parse(fs.readFileSync(path.join(racine, "socle/batiment/MANIFESTE.json"), "utf8"));
-constat(man.version === 11, `manifeste : version ${man.version} (attendu 11)`);
+constat(man.version === 12, `manifeste : version ${man.version} (attendu 12)`);
 
 fs.rmSync(tmp, { recursive: true, force: true });
 if (echecs > 0) {
