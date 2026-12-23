@@ -5,8 +5,9 @@
  *
  * Les attendus sont ecrits a la main, d'apres le code des formulaires et leurs
  * corps enregistres : 65 envois d'accueil des huit sites de la vague 1, rejoues
- * dans un navigateur le 23.12.2026, et les 8 d'isolation, rejoues dans Node le
- * meme jour ; tous identiques. Aucune coordonnee reelle : le depot est public.
+ * dans un navigateur le 23.12.2026, et, rejoues dans Node le meme jour, les 8
+ * d'isolation, les 8 de toiture et les 9 de dachdecker ; tous identiques.
+ * daemmung : lu dans son code, sans corps enregistre. Aucune coordonnee reelle : le depot est public.
  *
  *   node ops/garde-socle-v2/preuve-cles.mjs      (Node 22.18 ou plus)
  */
@@ -35,6 +36,9 @@ const ATTENDUS = {
   "helvetique-plomberie.ch": [{ ville: "Ville", message: marque, ...deux }, { message: marque }],
   "helvetic-sanitaer.ch": [{ ville: " Ville ", message: " libre ", ...trois }, { message: undefined, ...deux }],
   "helvetique-isolation.ch": [{ prenom: "P", ville: "Ville", message: marque, ...deux }, { message: marque }],
+  "helvetic-daemmung.ch": [{ prenom: "P", ville: " Ville ", message: " libre ", ...trois }, { message: undefined, ...deux }],
+  "helvetique-toiture.ch": [{ prenom: "P", ville: "Ville", message: `${marque}  libre `, ...deux }, { message: marque }],
+  "helvetic-dachdecker.ch": [{ prenom: "P", ville: " Ville ", message: "libre", ...trois }, { message: undefined, ...deux }],
 };
 
 const trie = (o) => JSON.stringify(Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined).sort(([a], [b]) => a.localeCompare(b))));

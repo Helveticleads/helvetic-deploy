@@ -48,6 +48,9 @@ export const CLES_SITES = {
   "helvetique-plomberie.ch": "un-champ|installation,profil|vide|absent|nettoyee|installation|absent|brut",
   "helvetic-sanitaer.ch": "un-champ|installation,profil,adresse|absente|lien-de-rappel|telle-quelle|libre|absent|brut",
   "helvetique-isolation.ch": "prenom-nom|installation,profil|absente|absent|nettoyee|installation|absent|brut",
+  "helvetic-daemmung.ch": "prenom-nom|installation,profil,adresse|absente|absent|telle-quelle|libre|absent|brut",
+  "helvetique-toiture.ch": "prenom-nom|installation,profil|absente|absent|nettoyee|installation-et-libre|absent|brut",
+  "helvetic-dachdecker.ch": "prenom-nom|installation,profil,adresse|absente|absent|telle-quelle|libre|absent|nettoye",
 };
 
 /** Un autre site du parc. */

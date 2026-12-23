@@ -142,8 +142,8 @@ second essai.
 ### Les clés
 
 `cles` décrit ce que le formulaire du site envoie **aujourd'hui** : rien ne se
-retire ni ne se renomme. Relevé dans le code des 9 formulaires et comparé à leurs
-73 corps d'accueil enregistrés, le 23.12.2026 :
+retire ni ne se renomme. Relevé dans le code des 12 formulaires et comparé à leurs
+90 corps d'accueil enregistrés, le 23.12.2026 :
 
 | Site | `identite` | `stepAnswers` | `sansReponse` | `rappel` | `ville` | `message` | `messageVide` | autre |
 |---|---|---|---|---|---|---|---|---|
@@ -156,6 +156,9 @@ retire ni ne se renomme. Relevé dans le code des 9 formulaires et comparé à l
 | plomberie | un-champ | installation, profil | **vide** | absent | nettoyee | installation | absent | |
 | sanitaer | un-champ | installation, profil, adresse | absente | lien-de-rappel | **telle-quelle** | libre | absent | |
 | isolation | prenom-nom | installation, profil | absente | absent | nettoyee | installation | absent | |
+| daemmung (code lu, sans corps enregistré) | prenom-nom | installation, profil, adresse | absente | absent | **telle-quelle** | libre | absent | |
+| toiture | prenom-nom | installation, profil | absente | absent | nettoyee | installation-et-libre | absent | |
+| dachdecker | prenom-nom | installation, profil, adresse | absente | absent | **telle-quelle** | libre | absent | `messageNettoye` |
 
 - `ville` n'a que deux cas : la saisie sans ses espaces de bord, ou telle quelle.
 - « installation » dans `message` : `[Installation: <valeur>]`, suivi du texte libre
@@ -520,3 +523,4 @@ plus simple est de relancer `poser-v2.mjs` : il ne remplace que ces fichiers.
 | 23.12.2026 | refus 3 : liste des pages fusionnées, table `fusions` de `scripts/redirections-declarees.json` (§ 9). Un site sans page fusionnée n'a rien à écrire | `scripts/garde-socle-v2.mjs`, `scripts/garde-liens.mjs`, `scripts/socle-manifeste.json` |
 | 23.12.2026 | refus 8 : isolation entre dans `CLES_SITES` (§ 5) | `scripts/garde-socle-v2.mjs`, `scripts/socle-manifeste.json` ; seulement isolation |
 | 23.12.2026 | avis sur les redirections en double saut (§ 9) | les deux mêmes fichiers |
+| 23.12.2026 | refus 8 : daemmung, toiture et dachdecker entrent dans `CLES_SITES` : les douze premiers sites y sont | `scripts/garde-socle-v2.mjs`, `scripts/socle-manifeste.json` |
