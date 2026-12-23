@@ -365,7 +365,7 @@ for (const t of [
   ["Gasgeruch: Kein Licht, keinen Schalter und"],
   ["Verlassen Sie das Haus und rufen Sie von draussen"  , "Verlassen Sie das Haus und rufen Sie von draussen 118 an."],
   ["Une fois dehors, appelez le 118", "Une fois dehors, appelez le 118, puis votre service du gaz."],
-]) dire(consignesCoupees(t).size === (t.length === 2 && /^Ouvrez/.test(t[0]) ? 0 : 1), /^Ouvrez/.test(t[0]) ? "vert  coupee, arret avant une virgule" : "rouge coupee", t[0]);
+]) dire(consignesCoupees(t).size === (t.length === 2 && /^Une fois dehors/.test(t[0]) ? 0 : 1), /^Une fois dehors/.test(t[0]) ? "vert  coupee, arret avant une virgule" : "rouge coupee", t[0]);
 for (const t of [
   [CONSIGNE.fr, CONSIGNE.de],
   ["Sortez avec tout le monde, puis appelez de dehors le 118."],
