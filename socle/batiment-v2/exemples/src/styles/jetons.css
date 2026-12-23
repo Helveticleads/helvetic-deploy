@@ -1,0 +1,68 @@
+/*
+ * LES JETONS DU SITE : le socle v2 lit ces variables, il n'ecrit aucune couleur.
+ * Ce fichier appartient au site. Toutes les variables sont obligatoires ; les
+ * valeurs ci-dessous sont neutres, a remplacer par celles de la fiche.
+ * Contraste AA : 4.5 pour chaque paire texte / fond.
+ */
+:root {
+  /* Formes et mesures */
+  --socle-police-titre: Georgia, serif;
+  --socle-police-texte: system-ui, sans-serif;
+  --socle-rayon: 0.5rem;
+  --socle-rayon-bouton: 0.5rem;
+  --socle-epaisseur: 1px; /* le trait de la signature */
+  --socle-largeur: 80rem;
+  --socle-colonne: 13.5rem; /* largeur minimale d'une colonne du menu ; 15.5rem en allemand */
+  --socle-hauteur-fine: 2rem;
+  --socle-hauteur-barre-mobile: 4rem;
+  --socle-hauteur-barre: 5rem;
+
+  /* L'en-tete */
+  --socle-fond: #ffffff;
+  --socle-texte: #1c1c1c;
+  --socle-texte-doux: #595959;
+  --socle-trait: #d9d9d9;
+  --socle-focus: #1a1aff;
+  --socle-caractere: #b45309; /* la couleur de caractere, en petites touches */
+  --socle-fine-fond: #1c1c1c;
+  --socle-fine-texte: #ffffff;
+
+  /* Le bouton de demande */
+  --socle-action: #1c1c1c;
+  --socle-action-survol: #404040;
+  --socle-action-texte: #ffffff;
+
+  /* Les panneaux */
+  --socle-panneau-fond: #ffffff;
+  --socle-panneau-texte: #1c1c1c;
+  --socle-icone: #404040;
+  --socle-survol: #f2f2f2;
+  --socle-urgence-fond: #fdf0e6;
+  --socle-urgence-texte: #7c2d12;
+  --socle-carte-fond: #f2f2f2;
+  --socle-carte-texte: #1c1c1c;
+  --socle-aide-fond: #fafafa;
+  --socle-ombre: rgb(0 0 0 / 0.35);
+
+  /* Le pied de page */
+  --socle-bande-fond: #404040;
+  --socle-bande-texte: #ffffff;
+  --socle-pied-fond: #1c1c1c;
+  --socle-pied-texte: #d9d9d9;
+  --socle-pied-titre: #ffffff;
+  --socle-pied-trait: #595959;
+
+  /* WhatsApp, si COMMS allume le canal */
+  --socle-whatsapp: #128c7e;
+  --socle-whatsapp-texte: #ffffff;
+}
+
+/* Une ancre s'arrete sous la barre, qui reste seule en vue au defilement. */
+html {
+  scroll-padding-top: calc(var(--socle-hauteur-barre-mobile) + 1rem);
+}
+@media (width >= 64rem) {
+  html {
+    scroll-padding-top: calc(var(--socle-hauteur-barre) + 1rem);
+  }
+}

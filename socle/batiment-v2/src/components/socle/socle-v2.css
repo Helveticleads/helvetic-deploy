@@ -1,0 +1,804 @@
+/*
+ * SOCLE BATIMENT V2 : la feuille de l'en-tete, du mega menu et du pied.
+ *
+ * AUCUNE COULEUR ICI : tout vient de `src/styles/jetons.css`, qui appartient
+ * au site. Des classes courtes plutot que des utilitaires : le menu porte
+ * jusqu'a 60 liens dans chaque page servie.
+ *
+ * Deux presentations du meme arbre : accordeon sous 64rem, panneaux au-dela.
+ */
+
+.s2-cadre {
+  width: 100%;
+  max-width: var(--socle-largeur);
+  margin-inline: auto;
+  padding-inline: 1rem;
+}
+.s2-entete,
+.s2-pied {
+  font-family: var(--socle-police-texte);
+  line-height: 1.4;
+}
+.s2-entete :is(a, button):focus-visible,
+.s2-pied :is(a, button):focus-visible {
+  outline: 3px solid var(--socle-focus);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+.s2-signature {
+  display: block;
+  pointer-events: none;
+}
+
+/* ---------- Le bouton de demande ---------- */
+
+.s2-bouton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0.5rem 1.125rem;
+  border-radius: var(--socle-rayon-bouton);
+  background: var(--socle-action);
+  color: var(--socle-action-texte);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  text-align: center;
+  transition: background-color 0.15s;
+}
+.s2-bouton:hover {
+  background: var(--socle-action-survol);
+}
+
+/* ---------- L'en-tete ---------- */
+
+.s2-entete {
+  position: sticky;
+  /* La barre fine s'en va au defilement, la barre reste. */
+  top: calc(-1 * var(--socle-hauteur-fine));
+  z-index: 40;
+  background: var(--socle-fond);
+  color: var(--socle-texte);
+  border-bottom: var(--socle-epaisseur) solid var(--socle-trait);
+}
+.s2-entete > .s2-signature {
+  position: absolute;
+  inset: 100% 0 auto;
+  z-index: -1;
+}
+.s2-fine {
+  background: var(--socle-fine-fond);
+  color: var(--socle-fine-texte);
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+.s2-fine > .s2-cadre {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  column-gap: 1.25rem;
+  height: var(--socle-hauteur-fine);
+  overflow: hidden;
+  line-height: var(--socle-hauteur-fine);
+  white-space: nowrap;
+}
+.s2-barre {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: var(--socle-hauteur-barre-mobile);
+}
+.s2-logo {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  margin-right: auto;
+}
+.s2-burger {
+  order: 3;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-right: -0.5rem;
+}
+.s2-burger svg {
+  width: 1.625rem;
+  height: 1.625rem;
+}
+.s2-actions {
+  order: 2;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+}
+.s2-actions > .s2-bouton {
+  display: none;
+}
+
+.s2-tel > a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  border: 1px solid var(--socle-trait);
+  border-radius: var(--socle-rayon-bouton);
+  font-size: 0.875rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.s2-tel svg {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+/* Hors de la vue, jamais hors du nom du lien. */
+.s2-tel-mot,
+.s2-tel-numero {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.s2-tel-mention {
+  display: none;
+}
+.s2-whatsapp-icone {
+  display: none;
+}
+.s2-whatsapp-icone,
+.s2-whatsapp {
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: var(--socle-rayon-bouton);
+  background: var(--socle-whatsapp);
+  color: var(--socle-whatsapp-texte);
+}
+.s2-whatsapp {
+  display: flex;
+  min-height: 2.75rem;
+  margin-top: 1rem;
+  font-weight: 700;
+}
+
+/* ---------- Les liens du menu, dans les deux presentations ---------- */
+
+.s2-groupe > p {
+  padding-inline: 0.5rem;
+  color: var(--socle-texte-doux);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.s2-groupe a {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.75rem;
+  padding: 0.375rem 0.5rem;
+  border-radius: var(--socle-rayon);
+  font-size: 0.9375rem;
+  line-height: 1.3;
+}
+.s2-groupe a > svg {
+  flex: none;
+  width: 1.375rem;
+  height: 1.375rem;
+  color: var(--socle-icone);
+}
+.s2-groupe a:hover,
+.s2-groupe a[aria-current] {
+  background: var(--socle-survol);
+}
+.s2-groupe a[aria-current] {
+  font-weight: 700;
+}
+.s2-urgence {
+  border-radius: var(--socle-rayon);
+  background: var(--socle-urgence-fond);
+  color: var(--socle-urgence-texte);
+}
+.s2-urgence > p,
+.s2-urgence a > svg {
+  color: inherit;
+}
+.s2-panneau[hidden] {
+  display: none;
+}
+.s2-court {
+  display: none;
+}
+.s2-chevron svg {
+  width: 1rem;
+  height: 1rem;
+  transition: transform 0.15s;
+}
+.s2-chevron[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+/* ---------- Mobile et tablette : un tiroir, des accordeons ---------- */
+
+@media (width < 64rem) {
+  html[data-hc-nav-open] {
+    overflow: hidden;
+  }
+  .s2-nav {
+    display: none;
+    position: absolute;
+    inset: 100% 0 auto;
+    height: calc(100dvh - var(--socle-hauteur-fine) - var(--socle-hauteur-barre-mobile));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    /* La barre collante du bas, avec le numero et le bouton, reste au-dessus. */
+    padding: 0 1rem 8rem;
+    scroll-padding-bottom: 8rem;
+    background: var(--socle-panneau-fond);
+    color: var(--socle-panneau-texte);
+  }
+  .s2-entete[data-tiroir] .s2-nav {
+    display: block;
+  }
+  .s2-famille {
+    border-bottom: 1px solid var(--socle-trait);
+  }
+  .s2-tete {
+    display: flex;
+  }
+  .s2-titre {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    min-height: 3.25rem;
+    font-family: var(--socle-police-titre);
+    font-size: 1.125rem;
+    font-weight: 700;
+  }
+  .s2-famille[data-actif] .s2-titre {
+    color: var(--socle-action);
+  }
+  .s2-chevron {
+    display: grid;
+    place-items: center;
+    width: 3.25rem;
+    margin-right: -0.75rem;
+  }
+  .s2-chevron svg {
+    width: 1.375rem;
+    height: 1.375rem;
+  }
+  .s2-panneau-corps {
+    display: grid;
+    gap: 1rem;
+    padding-bottom: 1rem;
+  }
+  .s2-groupes {
+    display: grid;
+    gap: 1rem;
+  }
+  .s2-urgence {
+    padding: 0.75rem 0.25rem 0.25rem;
+  }
+  .s2-aide {
+    padding: 0 0.5rem 1rem;
+    color: var(--socle-texte-doux);
+    font-size: 0.875rem;
+  }
+  /* Le bouton de demande est deja dans la barre collante : ni carte, ni photo. */
+  .s2-carte,
+  .s2-panneau > .s2-signature {
+    display: none;
+  }
+  .s2-tiroir-pied > p {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 0.75rem;
+    padding-top: 1rem;
+  }
+  .s2-tiroir-pied > p > a {
+    padding-block: 0.625rem;
+    font-size: 1.125rem;
+    font-weight: 700;
+  }
+  .s2-tiroir-pied > p > span {
+    color: var(--socle-texte-doux);
+    font-size: 0.875rem;
+  }
+}
+
+@media (width >= 30rem) and (width < 64rem) {
+  .s2-tel > a {
+    padding-inline: 0.875rem;
+  }
+  .s2-tel-mot {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+  }
+}
+@media (width >= 40rem) {
+  .s2-cadre {
+    padding-inline: 1.5rem;
+  }
+  .s2-actions > .s2-bouton {
+    display: inline-flex;
+    white-space: nowrap;
+  }
+}
+@media (width >= 40rem) and (width < 64rem) {
+  .s2-nav {
+    padding-inline: 1.5rem;
+  }
+  .s2-groupes {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* ---------- Ordinateur : une barre, des panneaux ---------- */
+
+@media (width >= 64rem) {
+  .s2-barre {
+    position: relative;
+    gap: 0.75rem;
+    height: var(--socle-hauteur-barre);
+  }
+  .s2-burger,
+  .s2-tiroir-pied {
+    display: none;
+  }
+  .s2-nav {
+    align-self: stretch;
+  }
+  .s2-actions {
+    order: 0;
+  }
+  .s2-actions > .s2-bouton {
+    padding-inline: 0.875rem;
+    font-size: 0.875rem;
+  }
+  .s2-familles {
+    display: flex;
+    height: 100%;
+  }
+  .s2-tete {
+    position: relative;
+    display: flex;
+    height: 100%;
+    font-size: 0.875rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .s2-titre {
+    display: flex;
+    align-items: center;
+    padding-inline: 0.5rem;
+  }
+  .s2-titre:has(+ .s2-chevron) {
+    padding-right: 0.125rem;
+  }
+  .s2-chevron {
+    display: grid;
+    align-self: center;
+    place-items: center;
+    width: 1.5rem;
+    height: 2.75rem;
+  }
+  .s2-tete::after {
+    content: "";
+    position: absolute;
+    inset: auto 0.5rem 0;
+    height: 3px;
+    background: var(--socle-caractere);
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+  .s2-famille[data-actif] .s2-tete::after,
+  .s2-famille[data-ouverte] .s2-tete::after,
+  .s2-tete:hover::after {
+    opacity: 1;
+  }
+
+  .s2-panneau {
+    position: absolute;
+    inset: 100% 1.5rem auto;
+    max-height: calc(100dvh - var(--socle-hauteur-fine) - var(--socle-hauteur-barre) - 1rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--socle-trait);
+    border-top: 0;
+    border-radius: 0 0 var(--socle-rayon) var(--socle-rayon);
+    background: var(--socle-panneau-fond);
+    color: var(--socle-panneau-texte);
+    box-shadow: 0 1.5rem 3rem -1rem var(--socle-ombre);
+  }
+  .s2-panneau > .s2-signature {
+    position: absolute;
+    inset: auto 0 0 auto;
+    z-index: 0;
+  }
+  .s2-panneau-corps,
+  .s2-aide {
+    position: relative;
+    z-index: 1;
+  }
+  .s2-panneau-corps {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 1.25rem;
+    padding: 1.25rem;
+  }
+  .s2-groupes {
+    flex: 1 1 0;
+    min-width: 0;
+    columns: var(--socle-colonne) 4;
+    column-gap: 1.25rem;
+  }
+  .s2-groupe {
+    break-inside: avoid;
+    padding-bottom: 1rem;
+  }
+  .s2-groupe a {
+    min-height: 2.25rem;
+    font-size: 0.875rem;
+  }
+  .s2-groupe a > svg {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+  .s2-urgence {
+    flex: 0 0 13rem;
+    padding: 0.875rem 0.5rem;
+  }
+  .s2-aide {
+    padding: 0.75rem 1.75rem;
+    border-top: 1px solid var(--socle-trait);
+    background: var(--socle-aide-fond);
+    color: var(--socle-texte-doux);
+    font-size: 0.8125rem;
+  }
+
+  /* La carte : de 1024 a 1279 px, une bande sous les groupes. */
+  .s2-carte {
+    display: flex;
+    flex: 1 0 100%;
+    align-items: center;
+    gap: 1rem;
+    overflow: hidden;
+    border-radius: var(--socle-rayon);
+    background: var(--socle-carte-fond);
+    color: var(--socle-carte-texte);
+    font-size: 0.875rem;
+  }
+  .s2-carte img {
+    flex: none;
+    width: 11rem;
+    height: 6.5rem;
+    object-fit: cover;
+  }
+  .s2-carte > div {
+    display: grid;
+    flex: 1;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    column-gap: 1rem;
+    padding-right: 1rem;
+  }
+  .s2-carte > div > .s2-bouton {
+    grid-area: 1 / 2 / 3;
+  }
+  .s2-carte-titre {
+    font-family: var(--socle-police-titre);
+    font-size: 1.125rem;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+
+  /* Photo a gauche : une grande photo tient toute la hauteur du panneau. */
+  .s2-panneau[data-forme="photo-gauche"] .s2-carte {
+    order: -1;
+  }
+  /* Liste et apercu : la moitie droite montre ce que l'on survole. */
+  .s2-panneau[data-forme="liste-apercu"] .s2-groupes {
+    columns: var(--socle-colonne) 2;
+  }
+  .s2-panneau:is([data-forme="photo-gauche"], [data-forme="liste-apercu"]) .s2-carte {
+    flex: 0 0 18rem;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .s2-panneau:is([data-forme="photo-gauche"], [data-forme="liste-apercu"]) .s2-carte img {
+    flex: 1 1 10rem;
+    width: 100%;
+    min-height: 10rem;
+    height: 10rem;
+  }
+}
+
+/* Le libelle court prend la place du long ; le nom du lien reste le long. */
+@media (width >= 64rem) and (width < 80rem) {
+  .s2-court {
+    display: inline;
+  }
+  .s2-long {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+@media (width >= 80rem) {
+  .s2-barre {
+    gap: 1.25rem;
+  }
+  .s2-tete {
+    font-size: 0.9375rem;
+  }
+  .s2-titre {
+    padding-inline: 0.625rem;
+  }
+  .s2-actions {
+    gap: 0.875rem;
+  }
+  .s2-actions > .s2-bouton {
+    padding-inline: 1.125rem;
+    font-size: 0.9375rem;
+  }
+  .s2-whatsapp-icone {
+    display: inline-flex;
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+  /* Le numero et ses horaires, empiles. */
+  .s2-tel {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    line-height: 1.2;
+  }
+  .s2-tel > a {
+    min-height: 1.5rem;
+    border: 0;
+    font-size: 0.9375rem;
+  }
+  .s2-tel svg {
+    display: none;
+  }
+  .s2-tel-numero {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+  }
+  .s2-tel-mention {
+    display: block;
+    color: var(--socle-texte-doux);
+    font-size: 0.6875rem;
+    white-space: nowrap;
+  }
+
+  /* La carte devient une colonne. */
+  .s2-panneau-corps {
+    flex-wrap: nowrap;
+    gap: 1.5rem;
+    padding: 1.5rem;
+  }
+  .s2-carte {
+    flex: 0 0 15rem;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+  }
+  .s2-carte img {
+    width: 100%;
+    height: 9rem;
+  }
+  .s2-carte > div {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.375rem;
+    padding: 0.875rem 1rem 1rem;
+  }
+  .s2-carte .s2-bouton {
+    margin-top: 0.375rem;
+  }
+  .s2-panneau[data-forme="photo-gauche"] .s2-carte {
+    flex-basis: 22rem;
+  }
+  .s2-panneau[data-forme="liste-apercu"] .s2-carte {
+    flex-basis: 28rem;
+  }
+  .s2-panneau:is([data-forme="photo-gauche"], [data-forme="liste-apercu"]) .s2-carte img {
+    flex-basis: 14rem;
+    height: 14rem;
+  }
+}
+
+@media (width >= 64rem) and (width < 80rem) {
+  .s2-panneau:is([data-forme="photo-gauche"], [data-forme="liste-apercu"]) .s2-carte > div {
+    display: block;
+    flex: none;
+    padding: 0 1rem 1rem;
+  }
+  .s2-panneau:is([data-forme="photo-gauche"], [data-forme="liste-apercu"]) .s2-bouton {
+    margin-top: 0.625rem;
+  }
+}
+
+/* Un ecran tactile large garde des cibles de 44 px dans les panneaux. */
+@media (width >= 64rem) and (pointer: coarse) {
+  .s2-groupe a {
+    min-height: 2.75rem;
+  }
+}
+
+/* ---------- Le pied de page ---------- */
+
+.s2-pied {
+  background: var(--socle-pied-fond);
+  color: var(--socle-pied-texte);
+  font-size: 0.9375rem;
+}
+.s2-bande {
+  background: var(--socle-bande-fond);
+  color: var(--socle-bande-texte);
+}
+.s2-bande > .s2-cadre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 2rem;
+  padding-block: 1.5rem;
+}
+.s2-bande > .s2-cadre > :first-child {
+  flex: 1 1 20rem;
+}
+/* Sur la bande, le bouton prend les deux couleurs de la bande, inversees. */
+.s2-bande .s2-bouton {
+  background: var(--socle-bande-texte);
+  color: var(--socle-bande-fond);
+}
+.s2-bande .s2-bouton:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.s2-bande-titre {
+  font-family: var(--socle-police-titre);
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.s2-bande-tel > a {
+  display: block;
+  font-size: 1.25rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.s2-bande-tel > span {
+  font-size: 0.8125rem;
+}
+.s2-pied-corps {
+  display: grid;
+  gap: 2rem;
+  padding-block: 2.5rem;
+}
+.s2-pied-marque {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+  align-content: start;
+  max-width: 34rem;
+}
+.s2-pied-colonnes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2rem 1.5rem;
+}
+.s2-pied-colonnes p {
+  margin-bottom: 0.5rem;
+  color: var(--socle-pied-titre);
+  font-family: var(--socle-police-titre);
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+.s2-pied-colonnes a,
+.s2-legal :is(a, button),
+.s2-pied-marque > a[href^="mailto"] {
+  display: inline-block;
+  padding-block: 0.375rem;
+}
+.s2-pied :is(.s2-pied-colonnes, .s2-legal, .s2-pied-marque) :is(a, button):hover {
+  color: var(--socle-pied-titre);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.s2-pied-toujours {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  gap: 0.25rem 1.75rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--socle-pied-trait);
+  font-weight: 700;
+}
+.s2-legal {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.25rem 2rem;
+  padding-bottom: 1.5rem;
+  font-size: 0.8125rem;
+}
+.s2-legal > ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+}
+.s2-legal button {
+  cursor: pointer;
+}
+@media (width < 64rem) {
+  .s2-pied {
+    /* La barre collante du bas ne couvre pas la ligne legale. */
+    padding-bottom: 7rem;
+  }
+  .s2-pied-colonnes a,
+  .s2-legal :is(a, button) {
+    padding-block: 0.625rem;
+  }
+}
+@media (width >= 48rem) {
+  .s2-pied-colonnes {
+    grid-template-columns: repeat(var(--s2-colonnes), 1fr);
+  }
+}
+@media (width >= 64rem) {
+  .s2-pied[data-forme="marge"] .s2-pied-corps {
+    grid-template-columns: 18rem 1fr;
+    column-gap: 4rem;
+  }
+  .s2-pied[data-forme="colonnes"] .s2-pied-marque {
+    grid-template-columns: auto 1fr;
+    column-gap: 2rem;
+    align-items: center;
+    max-width: none;
+  }
+  .s2-pied[data-forme="colonnes"] .s2-pied-marque > a[href^="mailto"] {
+    grid-column: 2;
+  }
+}
+
+/* ---------- Mouvement ---------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  @media (width >= 64rem) {
+    .s2-panneau:not([hidden]) {
+      animation: s2-ouvrir 0.16s ease-out;
+    }
+  }
+  @keyframes s2-ouvrir {
+    from {
+      opacity: 0;
+      transform: translateY(-0.375rem);
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .s2-entete *,
+  .s2-pied * {
+    transition: none;
+  }
+}
