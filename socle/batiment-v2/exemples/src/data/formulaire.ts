@@ -37,9 +37,9 @@ export const FORMULAIRE: Formulaire = {
   cles: {
     identite: "prenom-nom",
     stepAnswers: ["installation", "profil"],
-    stepAnswersSansReponse: "absente",
+    sansReponse: "absente",
     rappel: "absent",
-    ville: "choix-resolu",
+    ville: "nettoyee",
     message: "libre",
     messageVide: "absent",
   },

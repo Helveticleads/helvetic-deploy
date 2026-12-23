@@ -1,14 +1,14 @@
 # Socle bâtiment v2
 
-Le socle v2 ajoute au bâtiment un méga menu, un pied de page et, au lot L0-2, un
-formulaire. Il vit **à côté** du socle v1.6.7, qui ne change pas d'un octet
+Le socle v2 ajoute au bâtiment un méga menu, un pied de page, un formulaire et
+une garde. Il vit **à côté** du socle v1.6.7, qui ne change pas d'un octet
 (`socle/batiment/`, `ops/garde-socle/`). Un site qui ne l'active pas ne voit
 aucune différence.
 
 | Lot | Contenu | État |
 |---|---|---|
 | L0-1 | contrat des données, `Header.tsx`, `Pied.tsx` | fait |
-| L0-2 | `Formulaire.tsx`, garde v2, outil de pose | à venir |
+| L0-2 | `Formulaire.tsx`, `Lien.tsx`, garde v2, outil de pose, `lastmod` | fait |
 | L0-3 | essais complets, activation, retour en arrière | à venir |
 
 ## 1. Qui possède quoi
@@ -17,10 +17,14 @@ aucune différence.
 |---|---|---|
 | `src/components/layout/Header.tsx` | socle v2 | en-tête et méga menu |
 | `src/components/layout/Pied.tsx` | socle v2 | pied de page |
+| `src/components/socle/Formulaire.tsx`, `ChampVille.tsx`, `champs.ts`, `formulaire.css`, `ouvrir-formulaire.ts` | socle v2 | formulaire (§ 5) |
+| `src/components/socle/Lien.tsx` | socle v2 | lien interne à la forme `slashFinal` |
+| `scripts/garde-socle-v2.mjs`, `garde-liens.mjs`, `lastmod.mjs` | socle v2 | gardes (§ 9 et 10) |
+| `deploy/csp-batiment.conf` | socle v2 | politique de sécurité en rapport seul (§ 11) |
 | `src/components/socle/contrat.ts` | socle v2 | forme des données, limites |
 | `src/components/socle/textes.ts` | socle v2 | textes des gabarits, FR et DE |
 | `src/components/socle/socle-v2.css` | socle v2 | mise en page, sans aucune couleur |
-| les autres fichiers du socle (`api.ts`, `navigation.ts`, `BlocConsentement.tsx`...) | socle v1.6.7 | inchangés |
+| les autres fichiers du socle (`api.ts`, `navigation.ts`, `BlocConsentement.tsx`...) | socle v1.6.7 | inchangés, sauf `HeroForm.tsx`, que le formulaire remplace |
 | `src/data/menu.ts`, `pied.ts`, `formulaire.ts` | **site** | liens, textes, réglage des clés |
 | `src/styles/jetons.css` | **site** | couleurs, polices, rayons, hauteurs |
 | `src/components/identite/Logo.tsx`, `Icone.tsx`, `Signature.tsx` | **site** | dessin |
@@ -119,26 +123,77 @@ au plus), `toujours` (FAQ, journal, À propos, Contact : le type les exige), `le
 Le lien « Rappelez-moi » reste au site, parce qu'il marque la demande :
 `<Pied rappel={<RappelLink />} />`. Sur un site DE, sans icône de téléphone.
 
-## 5. `formulaire.ts`
+## 5. Le formulaire
 
-La forme est fixée, le composant vient au lot L0-2. `cles` décrit ce que le
-formulaire du site envoie **aujourd'hui** : rien ne s'ajoute, ne se retire ni ne
-se renomme. Relevé sur `main` le 23.12.2026, dans l'appel à `construireCharge` :
+`<Formulaire />`, une fois par page. Une question à la fois, un choix, un clic ; la
+localité, puis les coordonnées. L'envoi passe par `construireCharge` et
+`submitLead` de la v1.6.7 : même adresse, même consentement, même piège, même
+second essai.
 
-| Site | `identite` | `stepAnswers` | sans réponse | `rappel` | `ville` | `message` | vide |
-|---|---|---|---|---|---|---|---|
-| assainissement | prenom-nom | installation, profil | absente | toujours | choix-resolu | installation-et-libre | absent |
-| rohrreinigung | prenom-nom | installation, profil, adresse | absente | toujours | choix-ou-saisie | libre | absent |
-| vitrerie | un-champ | installation, profil | absente | absent | choix-resolu | installation | absent |
-| glaserei | un-champ | installation, profil, adresse | absente | absent | zone | libre | absent |
-| ramonage | prenom-nom | installation, profil | absente | absent | choix-resolu | libre | **vide** |
-| kaminfeger | prenom-nom | installation, profil, adresse | absente | absent | saisie | libre | absent |
-| plomberie | un-champ | installation, profil | **vide** | absent | saisie | installation | absent |
-| sanitaer | un-champ | installation, profil, adresse | absente | lien-de-rappel | saisie | libre | absent |
+### Les clés
 
-« installation » dans la colonne `message` : le texte envoyé est
-`[Installation: <valeur>]`, suivi du message libre s'il y en a un. Ce tableau
-sera relu contre les corps réels au lot L0-2.
+`cles` décrit ce que le formulaire du site envoie **aujourd'hui** : rien ne se
+retire ni ne se renomme. Relevé dans le code des 8 formulaires et comparé à leurs
+65 corps d'accueil enregistrés, le 23.12.2026 :
+
+| Site | `identite` | `stepAnswers` | `sansReponse` | `rappel` | `ville` | `message` | `messageVide` | autre |
+|---|---|---|---|---|---|---|---|---|
+| assainissement | prenom-nom | installation, profil | absente | toujours | nettoyee | installation-et-libre | absent | `telephoneMin: 10` |
+| rohrreinigung | prenom-nom | installation, profil, adresse | absente | toujours | nettoyee | libre | absent | `messageNettoye`, `telephoneMin: 10` |
+| vitrerie | un-champ | installation, profil | absente | absent | nettoyee | installation | absent | |
+| glaserei | un-champ | installation, profil, adresse | absente | absent | nettoyee | libre | absent | |
+| ramonage | prenom-nom | installation, profil | absente | absent | nettoyee | libre | **vide** | |
+| kaminfeger | prenom-nom | installation, profil, adresse | absente | absent | **telle-quelle** | libre | absent | |
+| plomberie | un-champ | installation, profil | **vide** | absent | nettoyee | installation | absent | |
+| sanitaer | un-champ | installation, profil, adresse | absente | lien-de-rappel | **telle-quelle** | libre | absent | |
+
+- `ville` n'a que deux cas : la saisie sans ses espaces de bord, ou telle quelle.
+- « installation » dans `message` : `[Installation: <valeur>]`, suivi du texte libre
+  dans la forme « installation-et-libre ».
+- Les valeurs des choix (`valeur`) restent celles d'aujourd'hui ; seuls les
+  libellés affichés sont au goût du site.
+- **Un site de plus** : relever d'abord les corps que son formulaire envoie, puis
+  ajouter sa ligne à `CLES_SITES` dans `ops/garde-socle-v2/verifier-v2.mjs`, son
+  attendu à `preuve-cles.mjs`, et refaire le manifeste. Sans ligne, refus 8.
+
+### `npa` et `canton`, les deux seules clés ajoutées
+
+Au premier niveau du corps, quand le visiteur **choisit une suggestion** : `npa`
+(4 chiffres) et `canton` (2 lettres, lu dans `swiss-localities.ts`). `city` ne
+change pas. Rien n'est deviné :
+
+| Geste | `npa` | `canton` |
+|---|---|---|
+| saisie libre, sans choix | absent | absent |
+| suggestion à un seul code | oui | oui |
+| ville à plusieurs codes, cherchée par son nom (20 villes : Lausanne, Zürich...) | absent | oui |
+| la même, cherchée par son code complet | oui | oui |
+
+166 noms existent dans plusieurs cantons : ils paraissent une fois par canton.
+
+Lecture par le relais, dans le code de chaque branche `hote/` de `helvetic-api`
+(23.12.2026, code source seulement, pas le binaire en service) :
+
+| Hôte | `npa` | `canton` |
+|---|---|---|
+| Infomaniak FR, Hetzner, Ionos, LWS | lu | lu |
+| Infomaniak DE | lu | **ignoré au premier niveau**, lu seulement dans `step_answers` |
+
+### Ouvrir avec un choix déjà fait
+
+```ts
+ouvrirFormulaire({ service: "wc-bouche" });   // outil interactif, page de service
+```
+
+Formulaire présent : il prend la réponse et passe à la première question sans
+réponse. Absent : la page du formulaire s'ouvre et la reprend. Une valeur que le
+formulaire ne propose pas est ignorée. Dans une page : `<Formulaire choix={...} />`.
+
+### Sans JavaScript
+
+Toutes les étapes se lisent. Le bouton d'envoi est servi désactivé et caché :
+actif, il écrirait les coordonnées dans l'adresse. Une phrase demande d'activer
+JavaScript, avec le numéro et les horaires sur les sites FR seulement.
 
 ## 6. `jetons.css`
 
@@ -155,6 +210,7 @@ texte / fond.
 | Panneaux | `panneau-fond`, `panneau-texte`, `icone`, `survol`, `urgence-fond`, `urgence-texte`, `carte-fond`, `carte-texte`, `aide-fond`, `ombre` |
 | Pied | `bande-fond`, `bande-texte`, `pied-fond`, `pied-texte`, `pied-titre`, `pied-trait` |
 | WhatsApp | `whatsapp`, `whatsapp-texte` |
+| Formulaire | `form-fond`, `form-texte`, `form-doux`, `form-trait`, `form-champ`, `form-erreur` |
 
 `colonne` est la largeur minimale d'une colonne du menu : `13.5rem` en français,
 `15.5rem` en allemand. À 1 024 px, un mot de plus de 22 lettres déborde d'une
@@ -196,3 +252,125 @@ Vérifié sur les fiches (§ 4 et 5), avec le nombre de pages visé.
 - « Guides » : règles, préparation, articles, le site. Quatre groupes.
 - **Sans cantons ni matériaux** (9 sites FR n'ont pas de cantons) : Services,
   Problèmes, Guides, Zones (villes seules), Tarifs. Cinq familles, aucun trou.
+
+## 9. La garde v2
+
+Elle s'ajoute à celle de la v1.6.7, qui reste lancée. Dans le build du site :
+
+```
+node ./scripts/garde-socle.mjs && node ./scripts/garde-socle-v2.mjs && ... && node ./scripts/garde-socle.mjs --pages dist/public && node ./scripts/garde-socle-v2.mjs --pages dist/public
+```
+
+| Refus | Quand |
+|---|---|
+| 1 | plus de 6 familles, 6 groupes par panneau ou 8 liens par groupe |
+| 2 | un lien du menu ou du pied vise une page absente du build, ou une adresse qui redirige |
+| 3 | une page d'une famille n'est ni dans le menu ni dans sa rubrique |
+| 4 | un lien de panneau sans icône, icône absente de la planche, libellé en double |
+| 5 | le menu ou le pied n'est pas une fois et une seule dans chaque page servie, ou un lien y est deux fois |
+| 6 | un lien du menu ou du pied vers un autre site du parc |
+| 7 | une couleur en dur dans un fichier du socle, ou une variable de `jetons.css` qui manque |
+| 8 | formulaire absent, incomplet, clés hors de la table, phrase sans JavaScript absente, envoi actif dans le HTML servi |
+| 9 | un fichier du socle modifié ou manquant, ou la garde absente du build |
+| 10 | un lien interne de n'importe quelle page vise une page absente ou redirige, dans le HTML puis après JavaScript |
+| 11 | un titre vide ou de plus de 70 caractères, une description hors de 70 à 170 |
+
+- Les familles `zones` et `guides` sont hors du refus 3 : leurs pages sont trop
+  nombreuses pour le menu. Garder ces deux `id`.
+- Refus 10, après JavaScript : 5 pages par famille dans le build
+  (`--par-gabarit`), affichage puis clic sur chaque bouton. Il faut Chrome ou
+  Chromium ; toute requête vers l'extérieur ou vers `/api/` est coupée.
+- Adresses que le serveur redirige : `scripts/redirections-declarees.json`,
+  `{ "/ancienne": "/cible/" }`. La cible doit exister.
+- Refus 11 : caractères réels, entités décodées. Une page `noindex` n'est tenue
+  qu'au maximum. La garde plus stricte d'un site reste.
+
+**La garde des liens se lance seule**, sur un dossier construit, socle v2 ou non :
+
+```
+node ops/garde-socle-v2/garde-liens.mjs <dist/public> [--js] [--par-gabarit 5] [--redirections f]
+```
+
+## 10. Liens et `lastmod`
+
+`import { Lien as Link } from "@/components/socle/Lien"` à la place du `Link` de
+wouter : l'adresse est écrite tout de suite à la forme `slashFinal` du site.
+
+`scripts/lastmod.json`, suivi par git, tient l'empreinte du contenu propre de
+chaque page et sa date. Première écriture : seuls les articles ont une date, celle
+qu'ils déclarent. Les autres n'en ont pas avant leur première vraie modification.
+Les blocs communs ne comptent pas (`data-bloc-commun` pour en marquer un).
+
+| Commande | Quand |
+|---|---|
+| `lastmod.mjs dist/public --ecrire` | après une modification de contenu, avant le commit |
+| la même, avec `--sans-dater /villes/` | un gabarit a changé, pas le fond |
+| `lastmod.mjs dist/public --verifier --sitemap` | dans le build : refuse une empreinte périmée, écrit les dates dans le plan du site |
+
+## 11. Politique de sécurité
+
+`deploy/csp-batiment.conf` est celle de la v1.6.7 avec `'self'` ajouté à
+`font-src`, pour les polices servies par le site. Elle reste en **rapport seul**.
+Le site ne la déploie pas : sa pose sur nginx est un geste d'exploitation.
+
+## 12. Poser le socle v2 dans un site
+
+```
+node ops/garde-socle-v2/poser-v2.mjs <paquet du site> --essai    # n'écrit rien
+node ops/garde-socle-v2/poser-v2.mjs <paquet du site>
+```
+
+L'outil n'écrase aucun fichier du site, s'arrête au moindre doute sans rien
+écrire, et finit par la liste des gestes à la main (`Layout.tsx`, `index.css`,
+`package.json`...).
+
+**`garde_socle_version: batiment-v2`** dans le `deploy.yml` du site, en dernier,
+fait comparer le site au socle v2 et lance sa garde en plus. Sans cette ligne, le
+déploiement est exactement celui d'avant.
+
+## 13. `hydrateRoot` : possible, pas imposé
+
+Les 8 sites appellent `createRoot` : le HTML servi est jeté puis redessiné. Rien
+ne change sans l'accord de l'architecture, site par site.
+
+**Remplacer le seul appel dans `main.tsx` casse la page.** Mesuré sur le clone
+d'essai :
+
+1. erreur React 418 : `entry-server.tsx` sort le JSON-LD du corps pour le mettre
+   dans `<head>`, React ne le trouve plus à sa place et redessine tout ;
+2. **la tête de page se vide après affichage** : titre, description, canonique,
+   hreflang, Open Graph et JSON-LD. `SEOHead.tsx` ne les écrit qu'au premier
+   rendu, puis les retire. Google lit la page après affichage.
+
+**Marche à suivre**, les trois gestes ensemble :
+
+1. `src/main.tsx` : `hydrateRoot(rootEl, <App />)` à la place de
+   `createRoot(rootEl).render(<App />)`, toujours après `preloadRoute`.
+2. `src/entry-server.tsx` : laisser les balises JSON-LD dans le corps.
+3. `src/components/SEOHead.tsx` : rendre titre, balises et JSON-LD à chaque fois,
+   sans la condition `IS_SSR || !mounted`.
+
+**Contrôles avant de garder** : 0 erreur sur toutes les pages ; autant de titres,
+canoniques, hreflang et JSON-LD après affichage que dans le HTML servi.
+
+Mesuré sur le clone d'essai, 390 px, processeur ralenti 4 fois, réseau lent,
+médiane de 3 ; 433 pages lues, 0 erreur, balises de tête conservées :
+
+| Gabarit | LCP `createRoot` | LCP `hydrateRoot` | CLS |
+|---|---|---|---|
+| accueil | 2,96 s | 2,72 s | 0,001, inchangé |
+| service | 5,40 s | 2,66 s | 0,021, inchangé |
+| problème | 4,96 s | 2,31 s | 0,043, inchangé |
+| ville | 2,43 s | 2,35 s | 0,002, inchangé |
+| article | 8,80 s | 2,93 s | 0, inchangé |
+
+
+## 14. Preuves
+
+| Script | Ce qu'il prouve |
+|---|---|
+| `preuve-v2.mjs` | chaque refus, un exemple vert et un exemple rouge ; pose ; `lastmod` |
+| `preuve-cles.mjs` | les clés des 8 sites, `npa` et `canton` |
+| `preuve-version.mjs <étiquette>` | sans `garde_socle_version`, le travail d'avant à l'octet près |
+
+Après toute modification du socle v2 : `node ops/garde-socle-v2/manifeste-v2.mjs`.

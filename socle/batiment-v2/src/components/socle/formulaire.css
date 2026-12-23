@@ -1,0 +1,224 @@
+/*
+ * SOCLE BATIMENT V2 : la feuille du formulaire. AUCUNE COULEUR ICI : tout vient
+ * de `src/styles/jetons.css`. Seule l'etape courante parait ; sans JavaScript,
+ * une regle dans <noscript> les montre toutes.
+ */
+.f2 {
+  scroll-margin-top: calc(var(--socle-hauteur-barre) + 1rem);
+  padding: 1.25rem;
+  border-radius: var(--socle-rayon);
+  background: var(--socle-form-fond);
+  color: var(--socle-form-texte);
+  font-family: var(--socle-police-texte);
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  box-shadow: 0 1rem 2.5rem -1rem var(--socle-ombre);
+}
+.f2 :is(a, button, input, textarea):focus-visible {
+  outline: 3px solid var(--socle-focus);
+  outline-offset: 1px;
+}
+.f2-tete {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  color: var(--socle-form-doux);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.f2-barre {
+  height: 0.25rem;
+  margin: 0.5rem 0 1rem;
+  overflow: hidden;
+  border-radius: 1rem;
+  background: var(--socle-form-trait);
+}
+.f2-barre > span {
+  display: block;
+  height: 100%;
+  background: var(--socle-caractere);
+  transition: width 0.2s;
+}
+.f2-etape {
+  display: none;
+  min-width: 0;
+}
+.f2-etape[data-courante] {
+  display: block;
+}
+.f2-question {
+  font-family: var(--socle-police-titre);
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.f2-question:focus {
+  outline: none;
+}
+.f2-aide {
+  margin: 0.25rem 0 0.875rem;
+  color: var(--socle-form-doux);
+}
+.f2-choix {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+.f2-choix > button {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 3.25rem;
+  padding: 0.5rem 0.625rem;
+  border: 1px solid var(--socle-form-trait);
+  border-radius: var(--socle-rayon);
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: left;
+  cursor: pointer;
+}
+.f2-choix > button > span {
+  min-width: 0;
+}
+.f2-choix > button:hover {
+  background: var(--socle-survol);
+}
+.f2-choix > button[aria-pressed="true"] {
+  border-color: var(--socle-action);
+  box-shadow: inset 0 0 0 1px var(--socle-action);
+}
+.f2-choix svg {
+  flex: none;
+  width: 1.625rem;
+  height: 1.625rem;
+  color: var(--socle-icone);
+}
+.f2-choix small {
+  display: block;
+  color: var(--socle-form-doux);
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+.f2-libelle {
+  display: block;
+}
+.f2-libelle > span {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.f2-libelle small {
+  color: var(--socle-form-doux);
+  font-weight: 400;
+}
+.f2-champ {
+  display: block;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--socle-form-champ);
+  border-radius: var(--socle-rayon);
+  background: var(--socle-form-fond);
+  color: inherit;
+  /* 16 px : en dessous, l'iPhone agrandit la page a la saisie. */
+  font-size: 1rem;
+}
+/* Dans le flux : posee par-dessus, la liste cacherait le bouton « Continuer ». */
+.f2-ville > ul {
+  margin-top: 0.25rem;
+  overflow: hidden;
+  border: 1px solid var(--socle-form-champ);
+  border-radius: var(--socle-rayon);
+}
+.f2-ville li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 2.75rem;
+  padding: 0.25rem 0.75rem;
+  cursor: pointer;
+}
+.f2-ville li > :last-child {
+  color: var(--socle-form-doux);
+}
+.f2-ville li:hover,
+.f2-ville li[aria-selected="true"] {
+  background: var(--socle-survol);
+}
+.f2-contact {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+.f2-contact > * {
+  grid-column: 1 / -1;
+}
+.f2-contact > .f2-moitie {
+  grid-column: auto;
+}
+.f2-consent {
+  position: relative;
+}
+.f2-consent a {
+  text-decoration: underline;
+}
+.f2-bouton {
+  width: 100%;
+  min-height: 3rem;
+  margin-top: 0.75rem;
+  border-radius: var(--socle-rayon-bouton);
+  background: var(--socle-action);
+  color: var(--socle-action-texte);
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.f2-bouton:hover {
+  background: var(--socle-action-survol);
+}
+.f2-bouton:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.f2-contact > .f2-bouton {
+  margin-top: 0;
+}
+.f2-erreur {
+  color: var(--socle-form-erreur);
+  font-weight: 600;
+}
+.f2-erreur:not(:empty) {
+  margin-top: 0.75rem;
+}
+.f2-retour {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2.75rem;
+  margin-top: 0.25rem;
+  color: var(--socle-form-doux);
+  font-weight: 600;
+  cursor: pointer;
+}
+.f2-retour svg {
+  width: 1rem;
+  height: 1rem;
+}
+.f2-sans-js {
+  margin-bottom: 1rem;
+  padding: 0.75rem;
+  border-radius: var(--socle-rayon);
+  background: var(--socle-urgence-fond);
+  color: var(--socle-urgence-texte);
+  font-weight: 600;
+}
+.f2-sans-js a {
+  text-decoration: underline;
+}
+@media (prefers-reduced-motion: reduce) {
+  .f2 * {
+    transition: none;
+  }
+}

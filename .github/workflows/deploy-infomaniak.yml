@@ -35,6 +35,11 @@ on:
         required: false
         type: string
         default: ""
+      garde_socle_version:
+        description: "OPT-IN, sites du bâtiment refaits uniquement. batiment-v2 = comparer au socle v2 (socle/batiment-v2) et lancer sa garde en plus. Absent = « batiment », exactement le travail d'avant."
+        required: false
+        type: string
+        default: "batiment"
 
 
 concurrency:
@@ -119,6 +124,23 @@ jobs:
             ops/garde-socle
           sparse-checkout-cone-mode: false
 
+      # OPT-IN bâtiment v2. Sans `garde_socle_version: batiment-v2`, cette étape et
+      # la garde v2 plus bas sont sautées, et la garde v1 reçoit la même ligne de
+      # commande qu'avant. Preuve : ops/garde-socle-v2/preuve-version.mjs
+      - name: Gabarit du socle batiment v2 (opt-in)
+        if: ${{ inputs.garde_socle && inputs.garde_socle_version == 'batiment-v2' }}
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ job.workflow_repository }}
+          ref: ${{ job.workflow_sha }}
+          path: _socle_batiment_v2
+          sparse-checkout: |
+            socle/batiment
+            socle/batiment-v2
+            ops/garde-socle
+            ops/garde-socle-v2
+          sparse-checkout-cone-mode: false
+
       - name: Garde de conformite du socle batiment (opt-in)
         if: ${{ inputs.garde_socle }}
         run: |
@@ -130,7 +152,15 @@ jobs:
           fi
           node "$GITHUB_WORKSPACE/_socle_batiment/ops/garde-socle/verifier.mjs" \
             "$GITHUB_WORKSPACE/$SITE" \
-            --reference "$GITHUB_WORKSPACE/_socle_batiment/socle/batiment"
+            --reference "$GITHUB_WORKSPACE/${{ inputs.garde_socle_version == 'batiment-v2' && '_socle_batiment_v2/socle/batiment-v2' || '_socle_batiment/socle/batiment' }}"
+
+      - name: Garde de conformite du socle batiment v2 (opt-in)
+        if: ${{ inputs.garde_socle && inputs.garde_socle_version == 'batiment-v2' }}
+        run: |
+          set -euo pipefail
+          node "$GITHUB_WORKSPACE/_socle_batiment_v2/ops/garde-socle-v2/verifier-v2.mjs" \
+            "$GITHUB_WORKSPACE/${{ inputs.garde_socle_chemin }}" \
+            --reference "$GITHUB_WORKSPACE/_socle_batiment_v2/socle/batiment-v2"
 
       - name: Gates build-time
         run: |

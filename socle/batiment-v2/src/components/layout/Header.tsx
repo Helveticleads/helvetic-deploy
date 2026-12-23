@@ -33,24 +33,25 @@
  *   - une page, un en-tete ; `aria-current="page"` sur la page servie ;
  *   - `data-hc-nav-open` sur <html> menu ouvert : le chat se retire ;
  *   - la place du chat (`reserve-widget.css`) ;
- *   - les liens a la forme `slashFinal` du site (`lienCanonique`).
+ *   - les liens a la forme `slashFinal` du site (composant `Lien`).
  */
 import { useEffect, useRef, useState } from "react";
 import type { FocusEvent, KeyboardEvent, MouseEvent, PointerEvent } from "react";
 import { flushSync } from "react-dom";
-import { Link, useLocation } from "wouter";
+import { useLocation } from "wouter";
 import { ChevronDown, Menu as IconeMenu, Phone, X } from "lucide-react";
 import { Icone } from "@/components/identite/Icone";
 import { Logo } from "@/components/identite/Logo";
 import { Signature } from "@/components/identite/Signature";
 import { CanalWhatsapp } from "@/components/socle/CanalWhatsapp";
 import { HorairesIntervention } from "@/components/socle/HorairesIntervention";
+import { Lien } from "@/components/socle/Lien";
 import { preparerMenu } from "@/components/socle/contrat";
 import type { FamillePrete, GroupePret, LienMenu } from "@/components/socle/contrat";
 import { TEXTES_V2 } from "@/components/socle/textes";
 import { SITE_CONFIG, phoneMention } from "@/data/config";
 import { MENU } from "@/data/menu";
-import { CHEMIN_CONTACT, TEXTES, lienCanonique, telephone } from "@/data/navigation";
+import { CHEMIN_CONTACT, TEXTES, telephone } from "@/data/navigation";
 import "@/styles/jetons.css";
 import "@/components/socle/socle-v2.css";
 import "@/components/socle/reserve-widget.css";
@@ -239,9 +240,9 @@ export function Header() {
       </div>
 
       <div className="s2-cadre s2-barre">
-        <Link href="/" className="s2-logo" aria-label={`${TEXTES.accueil} ${SITE_CONFIG.name}`} onClick={toutFermer}>
+        <Lien href="/" className="s2-logo" aria-label={`${TEXTES.accueil} ${SITE_CONFIG.name}`} onClick={toutFermer}>
           <Logo />
-        </Link>
+        </Lien>
 
         <button
           ref={burger}
@@ -269,8 +270,8 @@ export function Header() {
                 onKeyDown={surFleche(f)}
               >
                 <div className="s2-tete">
-                  <Link
-                    href={lienCanonique(f.href)}
+                  <Lien
+                    href={f.href}
                     className="s2-titre"
                     aria-current={page(f.href)}
                     onPointerDown={(e: PointerEvent) => (pointeur.current = e.pointerType)}
@@ -284,7 +285,7 @@ export function Header() {
                     ) : (
                       f.libelle
                     )}
-                  </Link>
+                  </Lien>
                   {aPanneau(f) ? (
                     <button
                       type="button"
@@ -329,9 +330,9 @@ export function Header() {
             </div>
           ) : null}
           <CanalWhatsapp variante="icone" className="s2-whatsapp-icone" />
-          <Link href={lienCanonique(CHEMIN_CONTACT)} className="s2-bouton" onClick={toutFermer}>
+          <Lien href={CHEMIN_CONTACT} className="s2-bouton" onClick={toutFermer}>
             {TEXTES.devis}
-          </Link>
+          </Lien>
         </div>
       </div>
       <span className="s2-signature" aria-hidden="true">
@@ -365,8 +366,8 @@ function Panneau({
       <ul aria-labelledby={`menu-${famille.id}-${i}`}>
         {g.liens.map((l) => (
           <li key={l.href}>
-            <Link
-              href={lienCanonique(l.href)}
+            <Lien
+              href={l.href}
               aria-current={page(l.href)}
               onClick={suivre}
               onPointerEnter={montrer?.(l)}
@@ -374,7 +375,7 @@ function Panneau({
             >
               <Icone nom={l.icone} />
               {l.libelle}
-            </Link>
+            </Lien>
           </li>
         ))}
       </ul>
@@ -404,9 +405,9 @@ function Panneau({
             <div>
               <p className="s2-carte-titre">{montre?.apercu ? montre.libelle : carte.titre}</p>
               <p>{montre?.apercu?.texte ?? carte.texte}</p>
-              <Link href={lienCanonique(carte.href ?? CHEMIN_CONTACT)} className="s2-bouton" onClick={suivre}>
+              <Lien href={carte.href ?? CHEMIN_CONTACT} className="s2-bouton" onClick={suivre}>
                 {carte.bouton}
-              </Link>
+              </Lien>
             </div>
           </div>
         ) : null}

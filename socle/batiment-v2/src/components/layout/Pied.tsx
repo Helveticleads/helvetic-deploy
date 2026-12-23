@@ -12,14 +12,14 @@
  * parce qu'il marque la demande (`callback_requested`) et ouvre le formulaire.
  */
 import type { CSSProperties, ReactNode } from "react";
-import { Link } from "wouter";
 import { Logo } from "@/components/identite/Logo";
 import { Signature } from "@/components/identite/Signature";
 import { HorairesIntervention } from "@/components/socle/HorairesIntervention";
+import { Lien } from "@/components/socle/Lien";
 import { preparerPied } from "@/components/socle/contrat";
 import { TEXTES_V2 } from "@/components/socle/textes";
 import { SITE_CONFIG, phoneMention } from "@/data/config";
-import { CHEMIN_CONTACT, TEXTES, lienCanonique, telephone } from "@/data/navigation";
+import { CHEMIN_CONTACT, TEXTES, telephone } from "@/data/navigation";
 import { PIED } from "@/data/pied";
 
 const COLONNES = preparerPied(PIED);
@@ -49,18 +49,18 @@ export function Pied({ rappel }: { rappel?: ReactNode }) {
           ) : (
             <HorairesIntervention />
           )}
-          <Link href={lienCanonique(CHEMIN_CONTACT)} className="s2-bouton">
+          <Lien href={CHEMIN_CONTACT} className="s2-bouton">
             {TEXTES.devis}
-          </Link>
+          </Lien>
           {rappel}
         </div>
       </div>
 
       <div className="s2-cadre s2-pied-corps" data-hc-reserve>
         <div className="s2-pied-marque">
-          <Link href="/" aria-label={`${TEXTES.accueil} ${SITE_CONFIG.name}`}>
+          <Lien href="/" aria-label={`${TEXTES.accueil} ${SITE_CONFIG.name}`}>
             <Logo />
-          </Link>
+          </Lien>
           <p>{PIED.presentation}</p>
           {PIED.courriel ? <a href={`mailto:${SITE_CONFIG.email}`}>{SITE_CONFIG.email}</a> : null}
         </div>
@@ -75,7 +75,7 @@ export function Pied({ rappel }: { rappel?: ReactNode }) {
               <ul aria-labelledby={`pied-${i}`}>
                 {c.liens.map((l) => (
                   <li key={l.href}>
-                    <Link href={lienCanonique(l.href)}>{l.libelle}</Link>
+                    <Lien href={l.href}>{l.libelle}</Lien>
                   </li>
                 ))}
               </ul>
@@ -84,7 +84,7 @@ export function Pied({ rappel }: { rappel?: ReactNode }) {
           <ul className="s2-pied-toujours">
             {[faq, journal, aPropos, contact].map((l) => (
               <li key={l.href}>
-                <Link href={lienCanonique(l.href)}>{l.libelle}</Link>
+                <Lien href={l.href}>{l.libelle}</Lien>
               </li>
             ))}
           </ul>
@@ -99,7 +99,7 @@ export function Pied({ rappel }: { rappel?: ReactNode }) {
           {PIED.legal.map((l) => (
             <li key={l.libelle}>
               {"href" in l ? (
-                <Link href={lienCanonique(l.href)}>{l.libelle}</Link>
+                <Lien href={l.href}>{l.libelle}</Lien>
               ) : (
                 <button type="button" onClick={l.action}>
                   {l.libelle}

@@ -165,7 +165,7 @@ export function preparerPied(pied: DonneesPied): ColonnePrete[] {
 }
 
 /* ------------------------------------------------------------------ */
-/* Le formulaire (composant au lot L0-2 ; la forme est fixee ici)        */
+/* Le formulaire                                                        */
 /* ------------------------------------------------------------------ */
 
 export type ChoixFormulaire = {
@@ -184,35 +184,55 @@ export type EtapeFormulaire =
   | { type: "ville"; question: string; aide: string; exemple: string }
   | { type: "contact"; question: string; aide: string };
 
+/** Des reponses deja connues, par role : l'outil interactif, une page de service. */
+export type ReponsesFormulaire = Partial<Record<RoleEtape, string>>;
+
 /*
  * Le reglage des cles, site par site. Il decrit ce que le formulaire du site
- * envoie AUJOURD'HUI ; le composant n'en ajoute, n'en retire et n'en renomme
- * aucune.
+ * envoie AUJOURD'HUI ; le composant n'en retire et n'en renomme aucune, et n'y
+ * ajoute que `npa` et `canton`, d'une suggestion choisie (champs.ts). La garde v2 le compare a sa table (`CLES_SITES`).
  */
 export type ReglageCles = {
-  /** « prenom-nom » : deux champs. « un-champ » : le nom complet dans `nom`, pas de prenom. */
+  /** « prenom-nom » : deux champs. « un-champ » : le nom complet, pas de prenom. */
   identite: "prenom-nom" | "un-champ";
   /** Les cles de `step_answers`, dans l'ordre d'envoi. */
   stepAnswers: ("installation" | "profil" | "adresse")[];
   /** Sans reponse : la cle manque, ou part avec une chaine vide. */
-  stepAnswersSansReponse: "absente" | "vide";
+  sansReponse: "absente" | "vide";
   /** `callback_requested`. */
   rappel: "toujours" | "absent" | "lien-de-rappel";
-  /** D'ou vient `city`. */
-  ville: "choix-resolu" | "choix-ou-saisie" | "zone" | "saisie";
-  /**
-   * `message` : le texte libre ; « [Installation: x] » seul ; ou les deux a la
-   * suite. `messageVide` dit si un texte vide part ("") ou manque.
-   */
+  /** `city` : la saisie sans ses espaces de bord, ou telle quelle. */
+  ville: "nettoyee" | "telle-quelle";
+  /** `message` : le texte libre ; « [Installation: x] » seul ; ou les deux a la suite. */
   message: "libre" | "installation" | "installation-et-libre";
+  /** Un message libre vide manque, ou part vide. */
   messageVide: "absent" | "vide";
+  /** Le message libre part sans ses espaces de bord. */
+  messageNettoye?: boolean;
+  /** Longueur minimale du telephone saisi, la ou le site en exige une. */
+  telephoneMin?: number;
 };
 
 export type Formulaire = {
   titre: string;
-  /** La premiere etape porte 6 a 8 choix. */
+  /** Un choix, un clic. La premiere etape porte 6 a 8 choix. */
   etapes: EtapeFormulaire[];
   cles: ReglageCles;
   pageMerci: string;
   pageConfidentialite: string;
+  /** La page qui porte le formulaire, pour l'ouvrir depuis une autre. Par defaut l'accueil. */
+  page?: string;
 };
+
+export function preparerFormulaire(f: Formulaire): Formulaire {
+  const types = f.etapes.map((e) => (e.type === "choix" ? e.role : e.type));
+  if (new Set(types).size !== types.length) refuser("formulaire", "deux etapes ont le meme role");
+  if (f.etapes[f.etapes.length - 1]?.type !== "contact") refuser("formulaire", "la derniere etape doit etre « contact »");
+  for (const e of f.etapes) {
+    if (!e.aide) refuser("formulaire", `« ${e.question} » n'a pas de phrase d'aide`);
+    if (e.type === "choix" && new Set(e.choix.map((c) => c.valeur)).size !== e.choix.length) {
+      refuser("formulaire", `« ${e.question} » a deux fois la meme valeur`);
+    }
+  }
+  return f;
+}

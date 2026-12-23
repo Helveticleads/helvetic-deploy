@@ -1,0 +1,133 @@
+{
+  "socle": "batiment-v2",
+  "version": 1,
+  "base": "batiment version 11",
+  "note": "Refaire avec : node ops/garde-socle-v2/manifeste-v2.mjs",
+  "fichiers": [
+    {
+      "source": "../batiment/src/components/layout/StickyMobileCTA.tsx",
+      "chemin": "src/components/layout/StickyMobileCTA.tsx",
+      "empreinte": "c7f19b8bda2d948d26a5148b2bff7d1ca521fad961fe779392dd72895ba5f942"
+    },
+    {
+      "source": "../batiment/src/components/socle/CanalWhatsapp.tsx",
+      "chemin": "src/components/socle/CanalWhatsapp.tsx",
+      "empreinte": "f9137c30326f91887c56671b9befe13dc2b022a29c726bd75fbc2f5a82dd126b"
+    },
+    {
+      "source": "../batiment/src/components/socle/BlocConsentement.tsx",
+      "chemin": "src/components/socle/BlocConsentement.tsx",
+      "empreinte": "a4ea4e6c223509aabf1cf8a7928a4a2497050ac3ba68f94c7dd5f72c78ff9dd8"
+    },
+    {
+      "source": "../batiment/src/components/socle/reserve-widget.css",
+      "chemin": "src/components/socle/reserve-widget.css",
+      "empreinte": "30acb8b505a16c15e92c48955a79df3dcf41af6c7848fc50b79162ce09f50241"
+    },
+    {
+      "source": "../batiment/src/components/socle/HorairesIntervention.tsx",
+      "chemin": "src/components/socle/HorairesIntervention.tsx",
+      "empreinte": "c95fd17959a966648f4df5ed706cf7e98f4c8c9e5619799e6c83bddb6bc7bf45"
+    },
+    {
+      "source": "../batiment/src/data/navigation.ts",
+      "chemin": "src/data/navigation.ts",
+      "empreinte": "c35114cff6fc4fab23b4a722fcb7a447859c070518db868c49fdc3ceb7651ccd"
+    },
+    {
+      "source": "../batiment/src/lib/api.ts",
+      "chemin": "src/lib/api.ts",
+      "empreinte": "c94a87d7aa6763dbc1a68b3cc00cbfad8668fa66db384ca71a48092dd48f4510"
+    },
+    {
+      "source": "../batiment/scripts/socle-404.mjs",
+      "chemin": "scripts/socle-404.mjs",
+      "empreinte": "9b8571a17a9c0fed2899b048a38b8f1451e0b6d4cd60e43cd1e7951c2defccff"
+    },
+    {
+      "source": "../batiment/scripts/socle-liens.mjs",
+      "chemin": "scripts/socle-liens.mjs",
+      "empreinte": "9e26d9fae73835f4c71ec771ec40fba72ae909b74b88612af7b187303517f31a"
+    },
+    {
+      "source": "../../ops/garde-socle/verifier.mjs",
+      "chemin": "scripts/garde-socle.mjs",
+      "empreinte": "049c7e25011481c00b18d7f51a395b4baabb9ebbe39779caa690114aefac680e"
+    },
+    {
+      "source": "deploy/csp-batiment.conf",
+      "chemin": "deploy/csp-batiment.conf",
+      "empreinte": "388f35c66ed0079e275435c8cc3d8d8113ffabb66902ef176998013d216838d5"
+    },
+    {
+      "source": "src/components/layout/Header.tsx",
+      "chemin": "src/components/layout/Header.tsx",
+      "empreinte": "0bdb77d13d180e9c3623f1006fcb59bd5a03048bf0de5ee211e3d00e16320f3e"
+    },
+    {
+      "source": "src/components/layout/Pied.tsx",
+      "chemin": "src/components/layout/Pied.tsx",
+      "empreinte": "e08fbef6066ae842fb8c18d874af08a0787f84020e288c4a246d5645f6b5add0"
+    },
+    {
+      "source": "src/components/socle/ChampVille.tsx",
+      "chemin": "src/components/socle/ChampVille.tsx",
+      "empreinte": "dc902b8428a6e1e7202b070cd10569fc28b1caa464bd3609f6bb3355e42fe6fb"
+    },
+    {
+      "source": "src/components/socle/Formulaire.tsx",
+      "chemin": "src/components/socle/Formulaire.tsx",
+      "empreinte": "dca97aa2434b1895b08f2c78356ffaa6fbeb0f6c96d0b3959aeb0ad541eeb885"
+    },
+    {
+      "source": "src/components/socle/Lien.tsx",
+      "chemin": "src/components/socle/Lien.tsx",
+      "empreinte": "c14a087d6eb962559861985d2f2d5060dd9a818a88dd7f15b336e5531373737c"
+    },
+    {
+      "source": "src/components/socle/champs.ts",
+      "chemin": "src/components/socle/champs.ts",
+      "empreinte": "b1a74f0f85120813dd9cf02d45d538e481b791b7b53baf0585138e87dd725cc4"
+    },
+    {
+      "source": "src/components/socle/contrat.ts",
+      "chemin": "src/components/socle/contrat.ts",
+      "empreinte": "62f77ce3352fad58c625d70a4dd99ec8bfea2a9ac87ddf052c7597e0a5e3cfc7"
+    },
+    {
+      "source": "src/components/socle/formulaire.css",
+      "chemin": "src/components/socle/formulaire.css",
+      "empreinte": "e3040d29ec14843682eed29fda3ad5b344b43bac18c1bdb12ecd561db3b7e1e9"
+    },
+    {
+      "source": "src/components/socle/ouvrir-formulaire.ts",
+      "chemin": "src/components/socle/ouvrir-formulaire.ts",
+      "empreinte": "bb51e743bfd14d466598e4451aa1f040a1522ccc0c0739bcfc5c93ce4e285a32"
+    },
+    {
+      "source": "src/components/socle/socle-v2.css",
+      "chemin": "src/components/socle/socle-v2.css",
+      "empreinte": "436691768eadfe3d08abaace132cb7e4e87ce54754186d02fcf55be71f116ca2"
+    },
+    {
+      "source": "src/components/socle/textes.ts",
+      "chemin": "src/components/socle/textes.ts",
+      "empreinte": "0df2f44f95d0a1009808b5cac2577a406ce1d18f04d187f421afed6a972c8b22"
+    },
+    {
+      "source": "../../ops/garde-socle-v2/verifier-v2.mjs",
+      "chemin": "scripts/garde-socle-v2.mjs",
+      "empreinte": "7ba7cc54fa829b55cdcfdca63b3755cf86637c791a36278e79d5d046e09181f1"
+    },
+    {
+      "source": "../../ops/garde-socle-v2/garde-liens.mjs",
+      "chemin": "scripts/garde-liens.mjs",
+      "empreinte": "5fa74f4987d3c0ddc1d7914e99d109d600fbac821dd67f705be65b305d4ce321"
+    },
+    {
+      "source": "../../ops/garde-socle-v2/lastmod.mjs",
+      "chemin": "scripts/lastmod.mjs",
+      "empreinte": "cfc647811a26f37cbcd9ec822edc14a656f446c365966ea9150539971d1a7198"
+    }
+  ]
+}

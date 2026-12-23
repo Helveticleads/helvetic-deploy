@@ -1,0 +1,325 @@
+#!/usr/bin/env node
+/**
+ * GARDE DU SOCLE BATIMENT V2.
+ *
+ * Elle s'ajoute a celle de la v1.6.7, qui reste lancee sur un site v2 (numero,
+ * consentement, piege, 404, hreflang, politique de securite). Celle-ci tient le
+ * menu, le pied, le formulaire et les liens.
+ *
+ * Dans le site, elle s'appelle `scripts/garde-socle-v2.mjs` :
+ *   node ./scripts/garde-socle-v2.mjs                      en tete du build
+ *   node ./scripts/garde-socle-v2.mjs --pages dist/public  en fin de build
+ * Dans la CI, contre les vrais fichiers du socle :
+ *   node ops/garde-socle-v2/verifier-v2.mjs <site> --reference socle/batiment-v2
+ *
+ * Options de --pages :
+ *   --par-gabarit <N>   pages lues apres JavaScript, par famille (5)
+ *   --sans-js           HTML servi seulement
+ *   --redirections <f>  redirections declarees, repetable ; sinon, le fichier
+ *                       `scripts/redirections-declarees.json` du site s'il existe
+ *
+ * Les refus portent le numero du plan (docs/SOCLE-BATIMENT-V2.md, § 9).
+ */
+import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { adresse, controlerLiens, formeDuSite, juge, lireRedirections, pagesHtml } from "./garde-liens.mjs";
+
+const lire = (p) => fs.readFileSync(p, "utf8");
+export const LIMITES = { familles: 6, groupes: 6, liens: 8, titre: 70, description: [70, 170] };
+
+/*
+ * Ce que le formulaire de chaque site envoie AUJOURD'HUI (releve sur `main` et
+ * dans les corps enregistres, 23.12.2026). Meme ecriture que `signatureCles()`
+ * de Formulaire.tsx. Un site s'ajoute ici apres releve de ses corps, jamais
+ * pour faire passer un build.
+ */
+export const CLES_SITES = {
+  "helvetique-assainissement.ch": "prenom-nom|installation,profil|absente|toujours|nettoyee|installation-et-libre|absent|brut",
+  "helvetic-rohrreinigung.ch": "prenom-nom|installation,profil,adresse|absente|toujours|nettoyee|libre|absent|nettoye",
+  "helvetique-vitrerie.ch": "un-champ|installation,profil|absente|absent|nettoyee|installation|absent|brut",
+  "helvetic-glaserei.ch": "un-champ|installation,profil,adresse|absente|absent|nettoyee|libre|absent|brut",
+  "helvetique-ramonage.ch": "prenom-nom|installation,profil|absente|absent|nettoyee|libre|vide|brut",
+  "helvetic-kaminfeger.ch": "prenom-nom|installation,profil,adresse|absente|absent|telle-quelle|libre|absent|brut",
+  "helvetique-plomberie.ch": "un-champ|installation,profil|vide|absent|nettoyee|installation|absent|brut",
+  "helvetic-sanitaer.ch": "un-champ|installation,profil,adresse|absente|lien-de-rappel|telle-quelle|libre|absent|brut",
+};
+
+/** Un autre site du parc. */
+const PARC = /^(?:www\.)?(?:(?:helvetique|helvetic|helvetisch|swiss)-[a-z0-9-]+|(?:[a-z0-9-]+\.)?premiumhelveticleads)\.ch$/i;
+
+/* ------------------------------------------------------------------ */
+/* La source                                                            */
+/* ------------------------------------------------------------------ */
+
+const DEBUT = /\/\*\s*socle:libre:debut[^\n]*\*\/|^#\s*socle:libre:debut/;
+const FIN = /\/\*\s*socle:libre:fin\s*\*\/|^#\s*socle:libre:fin/;
+
+/** Meme normalisation que la garde v1 : zones libres et fins de ligne retirees. */
+export function empreinte(texte) {
+  const out = [];
+  let libre = false;
+  for (const l of texte.replace(/\r\n/g, "\n").split("\n")) {
+    if (!libre && DEBUT.test(l)) { libre = true; out.push("<<socle:libre>>"); }
+    else if (libre) { if (FIN.test(l)) libre = false; }
+    else out.push(l.replace(/[ \t]+$/, ""));
+  }
+  while (out.length && out[out.length - 1] === "") out.pop();
+  return crypto.createHash("sha256").update(out.join("\n"), "utf8").digest("hex");
+}
+
+const NOMS_CSS = "white|black|red|green|blue|yellow|orange|purple|pink|gray|grey|brown|navy|teal|gold|silver|maroon|olive|lime|aqua|cyan|magenta|beige|ivory";
+const COULEURS = [
+  /#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})(?![0-9a-z_-])/gi,
+  /\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\s*\(/gi,
+  new RegExp(`:\\s*(?:${NOMS_CSS})\\s*(?=[;}])`, "gi"),
+  /\b(?:bg|text|border|ring|fill|stroke|from|via|to|shadow|outline|decoration|accent)-(?:(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3}|white|black)\b/g,
+];
+
+/** Les couleurs ecrites en dur dans un fichier, commentaires retires. */
+export function couleursEnDur(texte) {
+  const code = texte.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, " ")).replace(/(^|\s)\/\/[^\n]*/g, "$1");
+  return COULEURS.flatMap((r) => [...code.matchAll(r)].map((m) => ({ ligne: code.slice(0, m.index).split("\n").length, texte: m[0].trim() })));
+}
+
+export function verifierSource({ site, reference }) {
+  const defauts = [];
+  const fManifeste = path.join(site, "scripts/socle-manifeste.json");
+  if (!fs.existsSync(fManifeste)) return ["9:scripts/socle-manifeste.json absent : poser le socle avec poser-v2.mjs"];
+  const manifeste = JSON.parse(lire(fManifeste));
+  if (manifeste.socle !== "batiment-v2") return [`9:le manifeste du site est celui du socle « ${manifeste.socle} », pas « batiment-v2 »`];
+
+  if (reference) {
+    const vrai = JSON.parse(lire(path.join(reference, "MANIFESTE.json")));
+    if (JSON.stringify(vrai) !== JSON.stringify(manifeste)) defauts.push(`9:le manifeste du site (version ${manifeste.version}) differe de celui de la reference (version ${vrai.version})`);
+  }
+  const liste = reference ? JSON.parse(lire(path.join(reference, "MANIFESTE.json"))).fichiers : manifeste.fichiers;
+  let css = "";
+  for (const f of liste) {
+    const copie = path.join(site, f.chemin);
+    if (!fs.existsSync(copie)) {
+      if (!f.optionnel) defauts.push(`9:${f.chemin} manque dans ce site`);
+      continue;
+    }
+    const texte = lire(copie);
+    const attendue = reference ? empreinte(lire(path.join(reference, f.source))) : f.empreinte;
+    if (empreinte(texte) !== attendue) defauts.push(`9:${f.chemin} ne correspond plus au socle : le reprendre par poser-v2.mjs`);
+    if (f.source.startsWith("..")) continue; /* fichier de la v1 : tenu par sa propre garde */
+    for (const c of couleursEnDur(texte)) defauts.push(`7:${f.chemin} ligne ${c.ligne} ecrit une couleur en dur : ${c.texte}`);
+    if (f.chemin.endsWith(".css")) css += texte;
+  }
+
+  const fJetons = path.join(site, "src/styles/jetons.css");
+  if (!fs.existsSync(fJetons)) defauts.push("7:src/styles/jetons.css manque : les couleurs du site y vivent");
+  else {
+    const jetons = lire(fJetons).replace(/\/\*[\s\S]*?\*\//g, "");
+    const manquent = [...new Set([...css.matchAll(/var\((--socle-[a-z-]+)/g)].map((m) => m[1]))].filter((v) => !new RegExp(`${v}\\s*:\\s*[^;\\s]`).test(jetons));
+    if (manquent.length) defauts.push(`7:src/styles/jetons.css ne declare pas ${manquent.join(", ")}`);
+  }
+
+  const build = JSON.parse(lire(path.join(site, "package.json"))).scripts?.build ?? "";
+  const etapes = build.split("&&").map((s) => s.trim());
+  const pages = etapes.findIndex((s) => /garde-socle-v2\.mjs\s+--pages\b/.test(s));
+  const liens = etapes.findIndex((s) => /socle-liens\.mjs/.test(s));
+  if (pages < 0) defauts.push("9:le build ne lance pas `node ./scripts/garde-socle-v2.mjs --pages dist/public`");
+  else if (pages < liens) defauts.push("9:la garde v2 des pages tourne avant socle-liens.mjs : la placer apres");
+  return defauts;
+}
+
+/* ------------------------------------------------------------------ */
+/* Les pages construites                                                */
+/* ------------------------------------------------------------------ */
+
+const texteDe = (h) => h.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&#x27;|&#39;/g, "'").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim();
+const attribut = (balise, nom) => balise.match(new RegExp(`\\s${nom}="([^"]*)"`))?.[1] ?? null;
+const morceau = (h, debut, fin) => {
+  const i = h.search(debut);
+  if (i < 0) return "";
+  const j = h.indexOf(fin, i);
+  return h.slice(i, j < 0 ? h.length : j + fin.length);
+};
+const NAV = /<nav\b[^>]*\bid="menu-site"/;
+const PIED = /<footer\b[^>]*\bclass="s2-pied"/;
+const liensDe = (h) => [...h.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)].map((m) => ({ href: attribut(m[1], "href") ?? "", titre: /\bs2-titre\b/.test(m[1]), dedans: m[2], libelle: texteDe(m[2]) }));
+
+/** Le menu servi : familles, groupes, liens. */
+export function lireMenu(html) {
+  const nav = morceau(html, NAV, "</nav>");
+  return nav.split(/(?=<li\b[^>]*\bclass="s2-famille")/).slice(1).map((f) => {
+    const titre = liensDe(f).find((l) => l.titre);
+    const groupes = f.split(/(?=<div\b[^>]*\bclass="s2-groupe[ "])/).slice(1).map((g) => ({ titre: texteDe(morceau(g, /<p\b/, "</p>")), liens: liensDe(morceau(g, /<ul\b/, "</ul>")) }));
+    return { id: f.match(/\baria-controls="menu-([^"]+)"/)?.[1] ?? null, href: titre?.href ?? "", libelle: titre?.libelle ?? "?", groupes };
+  });
+}
+
+/** Les symboles d'une planche d'icones du build. */
+function symboles(dossier, adressePlanche, cache) {
+  if (!cache.has(adressePlanche)) {
+    const p = path.join(dossier, adressePlanche);
+    cache.set(adressePlanche, fs.existsSync(p) ? new Set([...lire(p).matchAll(/<symbol\b[^>]*\bid="([^"]+)"/g)].map((m) => m[1])) : null);
+  }
+  return cache.get(adressePlanche);
+}
+
+const decoder = (s) => s
+  .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+  .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number(d)))
+  .replace(/&nbsp;/g, " ").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").trim();
+
+/**
+ * Titre et description, tels que servis, en caracteres reels. Une page fermee
+ * aux moteurs (noindex) n'est tenue qu'au maximum. La garde plus stricte d'un
+ * site reste la sienne.
+ */
+export function verifierLongueurs(racine, pages = pagesHtml(racine)) {
+  const defauts = [];
+  for (const p of pages) {
+    if (p === "404.html") continue;
+    const tete = lire(path.join(racine, p)).split(/<\/head>/i)[0];
+    const meta = (nom) => tete.match(new RegExp(`<meta\\b[^>]*\\bname="${nom}"[^>]*>`, "i"))?.[0].match(/\bcontent="([^"]*)"/i)?.[1] ?? "";
+    const titre = [...decoder(tete.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? "")].length;
+    const description = [...decoder(meta("description"))].length;
+    const ferme = /noindex/i.test(meta("robots"));
+    const min = ferme ? 0 : LIMITES.description[0];
+    if (titre === 0 || titre > LIMITES.titre) defauts.push(`11:${adresse(p)} : titre de ${titre} caracteres, 1 a ${LIMITES.titre}`);
+    if (description < min || description > LIMITES.description[1]) defauts.push(`11:${adresse(p)} : description de ${description} caracteres, ${min} a ${LIMITES.description[1]}`);
+  }
+  return defauts;
+}
+
+export async function verifierPages(dossier, { redirections = [], js = true, parGabarit = 5 } = {}) {
+  const racine = path.resolve(dossier);
+  const pages = pagesHtml(racine);
+  const defauts = [];
+  const { domaine, slash } = formeDuSite(racine, pages);
+  if (!pages.includes("index.html")) return { defauts: ["5:index.html absent du build"], pages: 0 };
+  const accueil = lire(path.join(racine, "index.html"));
+  const menu = lireMenu(accueil);
+
+  /* 1. Les limites. */
+  if (menu.length > LIMITES.familles) defauts.push(`1:${menu.length} familles dans le menu, ${LIMITES.familles} au plus`);
+  for (const f of menu) {
+    if (f.groupes.length > LIMITES.groupes) defauts.push(`1:« ${f.libelle} » a ${f.groupes.length} groupes, ${LIMITES.groupes} au plus`);
+    for (const g of f.groupes) if (g.liens.length > LIMITES.liens) defauts.push(`1:« ${f.libelle} », groupe « ${g.titre} » : ${g.liens.length} liens, ${LIMITES.liens} au plus`);
+  }
+
+  /* 4. Une icone par lien, qui existe ; pas deux fois le meme libelle. */
+  const planches = new Map();
+  for (const f of menu) {
+    const vus = new Set();
+    for (const l of f.groupes.flatMap((g) => g.liens)) {
+      const use = l.dedans.match(/<use\b[^>]*\bhref="([^"#]*)#([^"]+)"/);
+      if (!/<(?:svg|img)\b/.test(l.dedans)) defauts.push(`4:« ${f.libelle} », « ${l.libelle} » n'a pas d'icone`);
+      else if (use && !symboles(racine, use[1], planches)?.has(use[2])) defauts.push(`4:« ${f.libelle} », « ${l.libelle} » : l'icone ${use[2]} n'est pas dans ${use[1] || "la page"}`);
+      if (vus.has(l.libelle)) defauts.push(`4:« ${f.libelle} » a deux fois le libelle « ${l.libelle} »`);
+      vus.add(l.libelle);
+    }
+  }
+
+  /* 5. Le menu, une fois, le meme, sur chaque page qui a un en-tete ; le pied aussi. */
+  const suite = (h) => liensDe(morceau(h, NAV, "</nav>")).map((l) => l.href).filter((h2) => !h2.startsWith("tel:"));
+  const attendu = suite(accueil);
+  if (attendu.length === 0) defauts.push("5:l'accueil ne sert aucun lien de menu (nav#menu-site)");
+  const doubles = [...new Set(attendu.filter((h, i) => attendu.indexOf(h) !== i))];
+  if (doubles.length) defauts.push(`5:lien(s) deux fois dans le menu : ${doubles.join(" ")}`);
+  const ecarts = { nav: [], liens: [], pied: [] };
+  for (const p of pages) {
+    const h = lire(path.join(racine, p));
+    if (!/<header\b/.test(h)) continue;
+    if ((h.match(new RegExp(NAV.source, "g")) ?? []).length !== 1) ecarts.nav.push(p);
+    else if (suite(h).join(" ") !== attendu.join(" ")) ecarts.liens.push(p);
+    if ((h.match(new RegExp(PIED.source, "g")) ?? []).length !== 1) ecarts.pied.push(p);
+  }
+  const dire = (l) => `${l.length} page(s) : ${l.slice(0, 3).join(" ")}${l.length > 3 ? " ..." : ""}`;
+  if (ecarts.nav.length) defauts.push(`5:le menu n'est pas une fois et une seule dans le HTML servi, ${dire(ecarts.nav)}`);
+  if (ecarts.liens.length) defauts.push(`5:les liens du menu different de ceux de l'accueil, ${dire(ecarts.liens)}`);
+  if (ecarts.pied.length) defauts.push(`5:le pied du socle n'est pas une fois et une seule, ${dire(ecarts.pied)}`);
+
+  /* 2 et 6. Les liens du menu et du pied. */
+  const pied = liensDe(morceau(accueil, PIED, "</footer>")).map((l) => l.href);
+  const jugement = juge(racine, { domaine, slash, redirections });
+  for (const [nom, liste] of [["menu", attendu], ["pied", pied]]) {
+    for (const href of new Set(liste)) {
+      const d = jugement(href, "/");
+      if (d) defauts.push(`2:le ${nom} mene a ${d.cible} : ${d.type === "absent" ? "aucune page dans le build" : "l'adresse redirige"}`);
+      const hote = /^https?:\/\//.test(href) ? new URL(href).hostname : null;
+      if (hote && hote.replace(/^www\./, "") !== domaine && PARC.test(hote)) defauts.push(`6:le ${nom} mene a un autre site du parc : ${hote}`);
+    }
+  }
+
+  /* 3. Chaque page d'une rubrique est dans le menu ou dans sa rubrique. Les
+     zones et les guides ont trop de pages : leur page de rubrique suffit. */
+  const chemin = (h) => { try { return new URL(h, `https://${domaine}`).pathname.replace(/(.)\/+$/, "$1"); } catch { return h; } };
+  const auMenu = new Set(attendu.map(chemin));
+  for (const f of menu) {
+    if (["zones", "guides"].includes(f.id)) continue;
+    const base = chemin(f.href);
+    const filles = pages.map((p) => chemin(adresse(p))).filter((c) => c.startsWith(`${base}/`) && c.slice(base.length + 1).indexOf("/") < 0);
+    const rubrique = path.join(racine, base, "index.html");
+    const liees = new Set(fs.existsSync(rubrique) ? liensDe(lire(rubrique)).map((l) => chemin(l.href)) : []);
+    for (const c of filles) if (!auMenu.has(c) && !liees.has(c)) defauts.push(`3:${c} n'est ni dans le menu ni dans sa rubrique ${base}`);
+  }
+
+  /* 8. Le formulaire, entier dans le HTML servi, avec les cles du site. */
+  const debut = accueil.search(/<div\b[^>]*\bdata-cles="/);
+  if (debut < 0) defauts.push("8:le formulaire du socle n'est pas dans le HTML servi de l'accueil");
+  else {
+    const form = morceau(accueil.slice(debut), /<div\b/, "</form>");
+    const cles = attribut(` ${form.slice(0, form.indexOf(">"))}`, "data-cles");
+    const attendues = CLES_SITES[domaine];
+    if (!attendues) defauts.push(`8:${domaine} n'est pas dans la table CLES_SITES : relever d'abord les corps que son formulaire envoie`);
+    else if (cles !== attendues) defauts.push(`8:les cles du formulaire sortent de la liste du site\n      attendu : ${attendues}\n      trouve  : ${cles}`);
+    const etapes = (form.match(/<fieldset\b/g) ?? []).length;
+    const choix = (form.match(/<button\b[^>]*\bvalue="/g) ?? []).length;
+    if (etapes < 3 || choix < 2 || !/<input\b[^>]*type="tel"/.test(form)) defauts.push(`8:le formulaire servi est incomplet (${etapes} etape(s), ${choix} choix)`);
+    if (!/<noscript>[\s\S]*?f2-sans-js/.test(form)) defauts.push("8:la phrase « activez JavaScript » manque dans le formulaire servi");
+    const envoyer = form.match(/<button\b[^>]*\btype="submit"[^>]*>/)?.[0] ?? "";
+    if (!/\sdisabled/.test(envoyer)) defauts.push("8:le bouton d'envoi est actif dans le HTML servi : sans JavaScript, il enverrait les coordonnees dans l'adresse");
+  }
+
+  /* 10. Tous les liens internes, dans le HTML puis apres le JavaScript. */
+  defauts.push(...verifierLongueurs(racine, pages));
+
+  const bilan = await controlerLiens(racine, { redirections, strict: true, js, parGabarit });
+  for (const d of bilan.defauts) defauts.push(`10:${d.replace(/^liens:/, "")}`);
+  return { defauts, pages: pages.length, liens: bilan.liens, apres: bilan.apres };
+}
+
+/* ------------------------------------------------------------------ */
+
+async function principal() {
+  const args = process.argv.slice(2);
+  const o = { site: ".", reference: null, pages: null, parGabarit: 5, js: true, redirections: [] };
+  for (let i = 0; i < args.length; i += 1) {
+    if (args[i] === "--reference") o.reference = args[(i += 1)];
+    else if (args[i] === "--pages") o.pages = args[(i += 1)];
+    else if (args[i] === "--par-gabarit") o.parGabarit = Number(args[(i += 1)]);
+    else if (args[i] === "--redirections") o.redirections.push(lireRedirections(args[(i += 1)]));
+    else if (args[i] === "--sans-js") o.js = false;
+    else if (!args[i].startsWith("--")) o.site = args[i];
+  }
+  const site = path.resolve(o.site);
+  const declarees = path.join(site, "scripts/redirections-declarees.json");
+  if (o.redirections.length === 0 && fs.existsSync(declarees)) o.redirections.push(lireRedirections(declarees));
+
+  const r = o.pages ? await verifierPages(path.resolve(site, o.pages), o) : { defauts: verifierSource({ site, reference: o.reference }) };
+  const nom = o.pages ? "GARDE_SOCLE_V2_PAGES" : "GARDE_SOCLE_V2";
+  if (r.defauts.length > 0) {
+    console.error(`${nom}_FAIL ${r.defauts.length} defaut(s) :`);
+    for (const d of r.defauts.slice(0, 80)) console.error(`  - refus ${d}`);
+    if (r.defauts.length > 80) console.error(`  (+${r.defauts.length - 80})`);
+    console.error("\nChaque refus : docs/SOCLE-BATIMENT-V2.md, § 9, du depot helvetic-deploy.");
+    process.exit(1);
+  }
+  console.log(o.pages
+    ? `${nom}_OK ${r.pages} page(s), ${r.liens} liens dans le HTML${r.apres ? `, ${r.apres.liens} apres JavaScript sur ${r.apres.pages} page(s)` : ""}, 0 lien absent, 0 redirection`
+    : `${nom}_OK fichiers conformes${o.reference ? " a la reference" : ""}, aucune couleur en dur, jetons complets`);
+}
+
+if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  principal().catch((e) => {
+    console.error(`GARDE_SOCLE_V2_FAIL ${e.message}`);
+    process.exit(1);
+  });
+}

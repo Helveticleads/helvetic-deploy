@@ -1,0 +1,224 @@
+#!/usr/bin/env node
+/**
+ * PREUVES du socle v2 : pour chaque refus, un exemple vert et un exemple rouge.
+ *
+ * Un petit site construit est fabrique dans un dossier temporaire. Il passe ;
+ * puis, defaut par defaut, une seule chose y change, et la garde doit la nommer.
+ * Meme methode pour la garde des liens, `lastmod.mjs` et `poser-v2.mjs`.
+ *
+ *   node ops/garde-socle-v2/preuve-v2.mjs            (Chrome ou Chromium requis)
+ *   node ops/garde-socle-v2/preuve-v2.mjs --sans-js
+ */
+import { execFileSync, spawnSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { controlerLiens, lireRedirections } from "./garde-liens.mjs";
+import { mettreAJour, perimees, poserDates, releve } from "./lastmod.mjs";
+import { CLES_SITES, couleursEnDur, verifierPages, verifierSource } from "./verifier-v2.mjs";
+
+const ici = path.dirname(fileURLToPath(import.meta.url));
+const racine = path.resolve(ici, "../..");
+const avecJs = !process.argv.includes("--sans-js");
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "preuve-v2-"));
+const D = "helvetique-vitrerie.ch";
+let rates = 0;
+const dire = (ok, nom, detail = "") => {
+  if (!ok) rates += 1;
+  console.log(`${ok ? "OK  " : "RATE"} ${nom}${detail ? ` : ${detail.split("\n")[0].slice(0, 150)}` : ""}`);
+};
+const vert = (nom, defauts) => dire(defauts.length === 0, `vert  ${nom}`, defauts[0]);
+const rouge = (nom, defauts, motif) => dire(defauts.some((d) => motif.test(d)), `rouge ${nom}`, defauts.find((d) => motif.test(d)) ?? `attendu ${motif}, recu ${defauts[0] ?? "aucun refus"}`);
+
+/* ------------------------------------------------------------------ */
+/* Un site construit, en tout petit                                     */
+/* ------------------------------------------------------------------ */
+
+const lien = (href, libelle, icone = "a") => ({ href, libelle, icone });
+const MODELE = () => ({
+  familles: [
+    { id: "services", href: "/services/", libelle: "Services", groupes: [[lien("/services/un/", "Un"), lien("/services/deux/", "Deux")]] },
+    { id: "zones", href: "/villes/", libelle: "Zones", groupes: [[lien("/villes/lausanne/", "Lausanne")]] },
+    { id: null, href: "/tarifs/", libelle: "Tarifs", groupes: [] },
+  ],
+  pied: ["/faq/", "/contact/"],
+  pages: ["", "services", "services/un", "services/deux", "services/trois", "villes", "villes/lausanne", "tarifs", "faq", "contact"],
+  titres: {}, descriptions: {}, ferme: null,
+  corps: { services: '<a href="/services/trois/">Trois</a>' },
+  cles: CLES_SITES[D],
+  formulaire: true, noscript: true, disabled: " disabled=\"\"", nav: 1, script: "",
+});
+
+function construire(m) {
+  const dossier = fs.mkdtempSync(path.join(tmp, "site-"));
+  const a = (l) => `<li><a href="${l.href}">${l.icone ? `<svg aria-hidden="true"><use href="/assets/icones.svg#${l.icone}"></use></svg>` : ""}${l.libelle}</a></li>`;
+  const nav = `<nav id="menu-site" class="s2-nav"><ul class="s2-familles">${m.familles.map((f) => `<li class="s2-famille"><div class="s2-tete"><a href="${f.href}" class="s2-titre">${f.libelle}</a>${f.groupes.length ? `<button aria-expanded="false" aria-controls="menu-${f.id}"></button></div><div id="menu-${f.id}" class="s2-panneau" hidden=""><div class="s2-groupes">${f.groupes.map((g, i) => `<div class="s2-groupe"><p>Groupe ${i}</p><ul>${g.map(a).join("")}</ul></div>`).join("")}</div></div>` : "</div>"}</li>`).join("")}</ul></nav>`;
+  const formulaire = m.formulaire ? `<div id="hero-form" class="f2" data-cles="${m.cles}"><noscript>${m.noscript ? '<p class="f2-sans-js">Activez JavaScript.</p>' : ""}</noscript><form><fieldset><button type="button" value="a">A</button><button type="button" value="b">B</button></fieldset><fieldset></fieldset><fieldset><input type="tel"/><button type="submit"${m.disabled}>Envoyer</button></fieldset></form></div>` : "";
+  for (const p of [...m.pages, "404.html"]) {
+    const u = `https://${D}/${p ? `${p}/` : ""}`;
+    const html = `<!DOCTYPE html><html lang="fr-CH"><head><title>${m.titres[p] ?? `Page ${p}`}</title><meta name="description" content="${m.descriptions[p] ?? `Page ${p}, ${"texte ".repeat(12)}fin.`}"/>${m.ferme === p ? '<meta name="robots" content="noindex, follow"/>' : ""}${p === "404.html" ? "" : `<link rel="canonical" href="${u}"/>`}</head><body><header>${p === m.sansNav ? "" : nav.repeat(m.nav)}</header><main><h1>${p}</h1><p>Texte propre a ${p}.</p>${p === "" ? formulaire : ""}${m.corps[p] ?? ""}</main><footer class="s2-pied">${m.pied.map((h) => `<a href="${h}">x</a>`).join("")}</footer>${m.script ? `<script src="/assets/app.js"></script>` : ""}</body></html>`;
+    const f = p === "404.html" ? "404.html" : path.join(p, "index.html");
+    fs.mkdirSync(path.dirname(path.join(dossier, f)), { recursive: true });
+    fs.writeFileSync(path.join(dossier, f), html);
+  }
+  fs.mkdirSync(path.join(dossier, "assets"));
+  fs.writeFileSync(path.join(dossier, "assets/icones.svg"), '<svg><symbol id="a"></symbol></svg>');
+  if (m.script) fs.writeFileSync(path.join(dossier, "assets/app.js"), m.script);
+  return dossier;
+}
+const avec = (changer) => { const m = MODELE(); changer(m); return construire(m); };
+const garde = async (dossier, o = {}) => (await verifierPages(dossier, { js: false, ...o })).defauts;
+
+/* ------------------------------------------------------------------ */
+
+vert("site temoin", await garde(construire(MODELE())));
+
+const serie = (n, prefixe) => Array.from({ length: n }, (_, i) => `${prefixe}${i}`);
+const pousser = (m, chemins) => { m.pages.push(...chemins.map((c) => c.slice(1, -1))); return chemins; };
+
+vert("1 six groupes de huit liens", await garde(avec((m) => { m.familles[0].groupes = serie(6, "g").map((g) => pousser(m, serie(8, `/s/${g}-`).map((c) => `${c}/`)).map((h) => lien(h, h))); m.familles[0].groupes[0][0] = lien("/services/un/", "Un"); m.familles[0].groupes[0][1] = lien("/services/deux/", "Deux"); })));
+rouge("1 sept groupes", await garde(avec((m) => { m.familles[0].groupes = serie(7, "/g").map((g) => pousser(m, [`${g}/`]).map((h) => lien(h, h))); })), /^1:.*7 groupes/);
+rouge("1 neuf liens", await garde(avec((m) => { m.familles[0].groupes = [pousser(m, serie(9, "/g").map((c) => `${c}/`)).map((h) => lien(h, h))]; })), /^1:.*9 liens/);
+rouge("1 sept familles", await garde(avec((m) => { for (const h of pousser(m, serie(4, "/f").map((c) => `${c}/`))) m.familles.push({ id: null, href: h, libelle: h, groupes: [] }); })), /^1:7 familles/);
+
+rouge("2 menu vers une page absente", await garde(avec((m) => { m.familles[0].groupes[0].push(lien("/services/quatre/", "Quatre")); })), /^2:le menu mene a \/services\/quatre\//);
+rouge("2 pied vers une page absente", await garde(avec((m) => { m.pied.push("/a-propos/"); })), /^2:le pied mene a \/a-propos\//);
+rouge("2 menu sans « / » final", await garde(avec((m) => { m.familles[2].href = "/tarifs"; })), /^2:.*l'adresse redirige/);
+
+rouge("3 page de service oubliee", await garde(avec((m) => { m.corps.services = ""; })), /^3:\/services\/trois/);
+vert("3 ville hors du menu et de sa rubrique", await garde(avec((m) => { m.pages.push("villes/nyon"); })));
+
+rouge("4 lien sans icone", await garde(avec((m) => { m.familles[0].groupes[0][0].icone = null; })), /^4:.*n'a pas d'icone/);
+rouge("4 icone absente de la planche", await garde(avec((m) => { m.familles[0].groupes[0][0].icone = "zzz"; })), /^4:.*zzz/);
+rouge("4 libelle en double", await garde(avec((m) => { m.familles[0].groupes[0][1].libelle = "Un"; })), /^4:.*deux fois le libelle/);
+
+rouge("5 menu absent d'une page", await garde(avec((m) => { m.sansNav = "faq"; })), /^5:le menu n'est pas une fois/);
+rouge("5 menu servi deux fois", await garde(avec((m) => { m.nav = 2; })), /^5:le menu n'est pas une fois/);
+rouge("5 lien deux fois dans le menu", await garde(avec((m) => { m.familles[1].groupes[0].push(lien("/services/un/", "Encore")); })), /^5:lien\(s\) deux fois/);
+
+rouge("6 pied vers un site du parc", await garde(avec((m) => { m.pied.push("https://helvetique-plomberie.ch/"); })), /^6:le pied/);
+vert("6 pied vers un site officiel", await garde(avec((m) => { m.pied.push("https://www.ch.ch/fr/"); })));
+
+rouge("8 formulaire absent", await garde(avec((m) => { m.formulaire = false; })), /^8:le formulaire du socle n'est pas/);
+rouge("8 cle hors de la liste du site", await garde(avec((m) => { m.cles = m.cles.replace("installation,profil", "installation,profil,adresse"); })), /^8:les cles du formulaire/);
+rouge("8 phrase sans JavaScript absente", await garde(avec((m) => { m.noscript = false; })), /^8:la phrase/);
+rouge("8 envoi actif sans JavaScript", await garde(avec((m) => { m.disabled = ""; })), /^8:le bouton d'envoi/);
+
+/* 11. Les longueurs servies, en caracteres reels. */
+const long = (n) => "a".repeat(n);
+vert("11 titre de 70, descriptions de 70 et 170", await garde(avec((m) => { m.titres.faq = long(70); m.descriptions.faq = long(70); m.descriptions.tarifs = long(170); })));
+vert("11 une entite compte pour un caractere", await garde(avec((m) => { m.titres.faq = `${long(69)}&#x27;`; m.descriptions.faq = `${long(169)}&amp;`; })));
+rouge("11 titre de 71", await garde(avec((m) => { m.titres.faq = long(71); })), /^11:\/faq\/ : titre de 71/);
+rouge("11 description de 69", await garde(avec((m) => { m.descriptions.faq = long(69); })), /^11:\/faq\/ : description de 69/);
+rouge("11 description de 171", await garde(avec((m) => { m.descriptions.faq = long(171); })), /^11:\/faq\/ : description de 171/);
+rouge("11 titre vide", await garde(avec((m) => { m.titres.faq = ""; })), /^11:\/faq\/ : titre de 0/);
+vert("11 page noindex a description courte", await garde(avec((m) => { m.ferme = "faq"; m.descriptions.faq = "Merci."; })));
+rouge("11 page noindex a titre trop long", await garde(avec((m) => { m.ferme = "faq"; m.titres.faq = long(71); })), /^11:\/faq\/ : titre de 71/);
+
+/* La politique de securite : celle de la v1, plus les polices du site. */
+const politique = (d) => fs.readFileSync(path.join(racine, "socle", d, "deploy/csp-batiment.conf"), "utf8").split("\n").find((l) => l.startsWith("add_header"));
+dire(politique("batiment-v2").replace("font-src 'self' ", "font-src ") === politique("batiment") && politique("batiment-v2") !== politique("batiment"), "vert  politique v2 = politique v1 + 'self' dans font-src, en rapport seul");
+
+/* 10. Les liens de toute la page. */
+const commune = avec((m) => { m.corps.villes = '<a href="/villes/commune-inventee/">Commune inventee</a>'; });
+rouge("10 lien vers une commune inventee", await garde(commune), /^10:absent \/villes\/commune-inventee\//);
+fs.writeFileSync(path.join(tmp, "r.json"), '{ "/villes/commune-inventee": "/villes/lausanne/" }');
+fs.writeFileSync(path.join(tmp, "r.conf"), "location = /villes/commune-inventee/ { return 301 /villes/lausanne/; }\n");
+fs.writeFileSync(path.join(tmp, "r.md"), "| Ancienne | Cible |\n| --- | --- |\n| `/villes/commune-inventee/` | `/villes/lausanne/` |\n");
+fs.writeFileSync(path.join(tmp, "faux.json"), '{ "/villes/commune-inventee": "/villes/nulle-part/" }');
+for (const f of ["r.json", "r.conf", "r.md"]) vert(`10 seule, redirection declaree (${f})`, (await controlerLiens(commune, { redirections: [lireRedirections(path.join(tmp, f))] })).defauts);
+rouge("10 redirection declaree vers une page absente", (await controlerLiens(commune, { redirections: [lireRedirections(path.join(tmp, "faux.json"))] })).defauts, /nulle-part/);
+rouge("10 site v2 : lien qui passe par une redirection", await garde(commune, { redirections: [lireRedirections(path.join(tmp, "r.json"))] }), /^10:redirige/);
+vert("10 ancre, telephone, fichier, lien externe", await garde(avec((m) => { m.corps.faq = '<a href="#a">a</a><a href="tel:+41000000000">t</a><a href="/assets/icones.svg">f</a><a href="https://exemple.invalid/x">e</a><a href="/villes/?q=1#b">q</a>'; })));
+const seule = spawnSync(process.execPath, [path.join(ici, "garde-liens.mjs"), commune], { encoding: "utf8" });
+dire(seule.status === 1 && /GARDE_LIENS_FAIL/.test(seule.stderr) && /commune-inventee/.test(seule.stderr), "rouge 10 la garde se lance seule sur un dossier");
+
+if (avecJs) {
+  const ajout = (quand) => `const b=document.createElement("button");b.textContent="Voir";document.querySelector("main").append(b);const f=()=>{const a=document.createElement("a");a.href="/villes/commune-inventee/";a.textContent="x";document.querySelector("main").append(a)};${quand};`;
+  const js = { js: true, parGabarit: 0 };
+  vert("10 apres JavaScript, site temoin", await garde(avec((m) => { m.script = "document.title='x'"; }), js));
+  rouge("10 lien ajoute a l'affichage", await garde(avec((m) => { m.script = ajout("setTimeout(f,60)"); }), js), /^10:absent \/villes\/commune-inventee\/.*apres JavaScript/);
+  rouge("10 lien ajoute au clic", await garde(avec((m) => { m.script = ajout('b.addEventListener("click",f)'); }), js), /^10:absent \/villes\/commune-inventee\/.*au clic/);
+  const sort = await controlerLiens(avec((m) => { m.script = 'fetch("/api/leads",{method:"POST",body:"x"}).then(()=>document.body.insertAdjacentHTML("beforeend","<a href=/envoye/>x</a>"),()=>{});fetch("https://comms.premiumhelveticleads.ch/x").catch(()=>{})'; }), { js: true });
+  dire(sort.defauts.length === 0 && sort.apres.hotesCoupes.includes("comms.premiumhelveticleads.ch"), "vert  10 aucune requete ne sort, /api/ compris");
+}
+
+/* ------------------------------------------------------------------ */
+/* 7 et 9, la source ; et l'outil de pose                               */
+/* ------------------------------------------------------------------ */
+
+rouge("7 couleurs en dur", couleursEnDur(".a{color:#fff}\n.b{color:white}\n/* #000 */").map((c) => `7:${c.texte}`), /#fff/);
+vert("7 commentaire, ancre, variable", couleursEnDur('/* #fff */ a{color:var(--socle-fond);background:color-mix(in srgb,var(--a),transparent)}\nconst h = "#hero-form"; // #000').map((c) => c.texte));
+
+const site = path.join(tmp, "paquet");
+const v1 = JSON.parse(fs.readFileSync(path.join(racine, "socle/batiment/MANIFESTE.json"), "utf8"));
+for (const f of v1.fichiers) {
+  if (f.optionnel) continue;
+  fs.mkdirSync(path.dirname(path.join(site, f.chemin)), { recursive: true });
+  fs.copyFileSync(path.join(racine, "socle/batiment", f.source), path.join(site, f.chemin));
+}
+fs.writeFileSync(path.join(site, "scripts/socle-manifeste.json"), JSON.stringify(v1));
+fs.writeFileSync(path.join(site, "package.json"), JSON.stringify({ name: "preuve", scripts: { build: "node ./scripts/garde-socle.mjs && node ./scripts/socle-liens.mjs dist/public && node ./scripts/garde-socle-v2.mjs --pages dist/public" } }));
+const git = (...a) => execFileSync("git", ["-C", site, "-c", "user.name=Preuve", "-c", "user.email=preuve@exemple.invalid", ...a], { stdio: "pipe" });
+git("init", "-q"); git("add", "-A"); git("commit", "-qm", "v1");
+const poser = (...a) => spawnSync(process.execPath, [path.join(ici, "poser-v2.mjs"), site, ...a], { encoding: "utf8" });
+const etat = () => execFileSync("git", ["-C", site, "status", "--porcelain"], { encoding: "utf8" });
+const ecrireSite = (f, t) => { fs.mkdirSync(path.dirname(path.join(site, f)), { recursive: true }); fs.writeFileSync(path.join(site, f), t); };
+const lireSite = (f) => fs.readFileSync(path.join(site, f), "utf8");
+
+rouge("9 socle v2 pas encore pose", verifierSource({ site }), /^9:le manifeste du site est celui du socle/);
+dire(poser("--essai").status === 0 && etat() === "", "vert  poser --essai n'ecrit rien");
+ecrireSite("src/components/socle/Lien.tsx", "// du site\n");
+let r = poser();
+dire(r.status === 1 && /il n'est pas ecrase/.test(r.stderr) && lireSite("src/components/socle/Lien.tsx") === "// du site\n" && !fs.existsSync(path.join(site, "src/components/layout/Pied.tsx")), "rouge poser : fichier du site a la place, rien n'est ecrit");
+fs.rmSync(path.join(site, "src/components/socle/Lien.tsx"));
+const api = lireSite("src/lib/api.ts");
+ecrireSite("src/lib/api.ts", `${api}// derive\n`);
+r = poser();
+dire(r.status === 1 && /ne correspond pas a la v1.6.7/.test(r.stderr), "rouge poser : socle v1 derive");
+ecrireSite("src/lib/api.ts", api);
+ecrireSite("src/components/layout/Header.tsx", `${lireSite("src/components/layout/Header.tsx")}\n\n`);
+r = poser();
+dire(r.status === 1 && /non commitee/.test(r.stderr), "rouge poser : modification non commitee");
+git("add", "-A"); git("commit", "-qm", "v1 bis");
+ecrireSite("src/data/menu.ts", "// menu du site\n");
+r = poser();
+dire(r.status === 0 && lireSite("src/data/menu.ts") === "// menu du site\n" && fs.existsSync(path.join(site, "src/data/pied.ts")), "vert  poser : pose, et garde le menu du site");
+dire(/Layout/.test(r.stdout) && /garde-socle-v2\.mjs/.test(r.stdout), "vert  poser : liste les gestes a la main");
+git("add", "-A"); git("commit", "-qm", "v2");
+dire(poser().status === 0 && etat() === "", "vert  poser une seconde fois ne change rien");
+
+const reference = path.join(racine, "socle/batiment-v2");
+vert("7 et 9 site pose, contre la reference", verifierSource({ site, reference }));
+const essayer = (f, changer, nom, motif, o = {}) => { const avant = lireSite(f); ecrireSite(f, changer(avant)); rouge(nom, verifierSource({ site, ...o }), motif); ecrireSite(f, avant); };
+essayer("src/components/layout/Pied.tsx", (t) => `${t}// x\n`, "9 fichier du socle modifie", /^9:src\/components\/layout\/Pied\.tsx ne correspond plus/);
+essayer("src/components/socle/socle-v2.css", (t) => `${t}.x{color:#123456}\n`, "7 couleur ajoutee dans la feuille du socle", /^7:.*#123456/);
+essayer("src/styles/jetons.css", (t) => t.replace(/--socle-fond:[^;]*;/, ""), "7 jeton manquant", /^7:.*--socle-fond/);
+essayer("package.json", (t) => t.replace(" && node ./scripts/garde-socle-v2.mjs --pages dist/public", ""), "9 build sans la garde des pages", /^9:le build ne lance pas/);
+const complice = (t) => { const m = JSON.parse(t); const p = lireSite("src/components/layout/Pied.tsx"); void p; m.fichiers.find((f) => f.chemin.endsWith("Pied.tsx")).empreinte = "0".repeat(64); return JSON.stringify(m); };
+essayer("scripts/socle-manifeste.json", complice, "9 manifeste du site retouche, vu par la CI", /^9:le manifeste du site .* differe/, { reference });
+
+/* ------------------------------------------------------------------ */
+/* lastmod                                                              */
+/* ------------------------------------------------------------------ */
+
+const articles = (m) => { m.pages.push("conseils/a"); m.corps["conseils/a"] = '<script type="application/ld+json">{"@type":"Article","dateModified":"2026-06-09"}</script><p>Article.</p>'; };
+const jour = "2027-01-15";
+const d1 = avec(articles);
+const debut = mettreAJour({}, releve(d1), { jour }).pages;
+dire(debut["/conseils/a/"].date === "2026-06-09" && debut["/services/un/"].date === null, "vert  lastmod : au depart, seuls les articles ont une date");
+vert("lastmod registre a jour", perimees(debut, releve(d1)));
+const d2 = avec((m) => { articles(m); m.corps["services/un"] = "<p>Un paragraphe de plus.</p>"; });
+rouge("lastmod empreinte perimee", perimees(debut, releve(d2)), /^\/services\/un\/ : le contenu a change/);
+const suite = mettreAJour(debut, releve(d2), { jour });
+dire(suite.pages["/services/un/"].date === jour && suite.bilan.datees.length === 1, "vert  lastmod : seule la page modifiee prend la date du jour");
+dire(mettreAJour(debut, releve(d2), { jour, sansDater: ["/services/"] }).pages["/services/un/"].date === null, "vert  lastmod : --sans-dater refait l'empreinte sans date");
+const commun = (texte) => avec((m) => { articles(m); m.pages.push(...serie(4, "services/s")); for (const p of m.pages.filter((x) => x.startsWith("services/"))) m.corps[p] = `<p>${texte}</p>`; });
+dire(perimees(mettreAJour({}, releve(commun("Appel commun.")), { jour }).pages, releve(commun("Autre appel commun."))).length === 0, "vert  lastmod : un bloc commun a la famille ne date personne");
+const xml = poserDates(`<urlset><url><loc>https://${D}/services/un/</loc><priority>0.5</priority></url><url><loc>https://${D}/faq/</loc></url></urlset>`, suite.pages);
+dire(xml.dates === 1 && xml.texte.includes(`<loc>https://${D}/services/un/</loc><lastmod>${jour}</lastmod>`) && !/faq\/<\/loc><lastmod>/.test(xml.texte), "vert  lastmod : date posee dans le plan du site, rien ailleurs");
+
+fs.rmSync(tmp, { recursive: true, force: true });
+console.log(rates === 0 ? "\nPREUVE_V2_OK chaque refus a son exemple vert et son exemple rouge" : `\nPREUVE_V2_FAIL ${rates} preuve(s) ratee(s)`);
+process.exit(rates === 0 ? 0 : 1);

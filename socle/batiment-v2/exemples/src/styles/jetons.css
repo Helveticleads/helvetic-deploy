@@ -44,6 +44,14 @@
   --socle-aide-fond: #fafafa;
   --socle-ombre: rgb(0 0 0 / 0.35);
 
+  /* Le formulaire */
+  --socle-form-fond: #ffffff;
+  --socle-form-texte: #1c1c1c;
+  --socle-form-doux: #595959;
+  --socle-form-trait: #d9d9d9;
+  --socle-form-champ: #767676; /* contour des champs : contraste 3 */
+  --socle-form-erreur: #b42318;
+
   /* Le pied de page */
   --socle-bande-fond: #404040;
   --socle-bande-texte: #ffffff;

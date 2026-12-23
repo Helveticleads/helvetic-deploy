@@ -1,0 +1,38 @@
+name: Preuves du socle batiment v2
+
+on:
+  pull_request:
+    paths:
+      - socle/batiment-v2/**
+      - ops/garde-socle-v2/**
+      - .github/workflows/deploy-infomaniak.yml
+      - .github/workflows/preuve-garde-socle-v2.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  preuves-socle-v2:
+    name: preuves-socle-v2
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Le manifeste correspond aux fichiers du socle v2
+        run: |
+          node ops/garde-socle-v2/manifeste-v2.mjs
+          git diff --exit-code -- socle/batiment-v2/MANIFESTE.json
+      - name: Le socle v1.6.7 et ses outils n'ont pas change
+        run: git diff --exit-code v1.6.7 -- socle/batiment ops/garde-socle/verifier.mjs ops/garde-socle/poser.mjs ops/garde-socle/manifeste.mjs
+      - name: Les cles du formulaire, site par site
+        run: node ops/garde-socle-v2/preuve-cles.mjs
+      - name: Chaque refus, un exemple vert et un exemple rouge
+        run: node ops/garde-socle-v2/preuve-v2.mjs
+      - name: Sans garde_socle_version, le deploiement est celui d'avant
+        run: node ops/garde-socle-v2/preuve-version.mjs v1.6.7
