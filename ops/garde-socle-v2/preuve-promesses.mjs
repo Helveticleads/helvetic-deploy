@@ -10,7 +10,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { AVIS, REGLES, controlerPromesses, promesses, gestesFlamme, gestesGaz, gestesMonoxyde } from "./garde-promesses.mjs";
+import { AVIS, REGLES, consignesCoupees, controlerPromesses, promesses, gestesFlamme, gestesGaz, gestesMonoxyde } from "./garde-promesses.mjs";
 
 const garde = path.join(path.dirname(fileURLToPath(import.meta.url)), "garde-promesses.mjs");
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "preuve-promesses-"));
@@ -300,6 +300,33 @@ for (const t of [
   ["Posez un détecteur de monoxyde près de la chambre."],
   ["Der Schwindel mit falschen Kaminfegern: Verlangen Sie den Ausweis."],
 ]) dire(gestesMonoxyde(t).length === 0, "vert  monoxyde", gestesMonoxyde(t)[0]?.geste ?? t.join(" ").slice(0, 80));
+
+/* 10. Une consigne coupee dans un resume. */
+for (const t of [
+  ["Odeur de gaz : sortez avec tout le monde, puis appelez le 118 de …"],
+  ["Sortez avec tout le monde, puis appelez de dehors le..."],
+  ["Odeur de gaz : …"],
+  ["N'allumez rien et ne touchez à aucun…"],
+  ["Remettez-le une seule fois, et seulement sans odeur de…"],
+  ["Alle hinaus, dann rufen Sie draussen die 118 …"],
+  ["Gasgeruch: Kein Licht, keinen Schalter und"],
+  ["Verlassen Sie das Haus und rufen Sie von draussen"  , "Verlassen Sie das Haus und rufen Sie von draussen 118 an."],
+  ["Ouvrez les fenêtres en passant, sortez avec tout le monde", "Ouvrez les fenêtres en passant, sortez avec tout le monde, puis appelez de dehors le 118."],
+]) dire(consignesCoupees(t).size === (t.length === 2 && /^Ouvrez/.test(t[0]) ? 0 : 1), /^Ouvrez/.test(t[0]) ? "vert  coupee, arret avant une virgule" : "rouge coupee", t[0]);
+for (const t of [
+  [CONSIGNE.fr, CONSIGNE.de],
+  ["Sortez avec tout le monde, puis appelez de dehors le 118."],
+  ["Vous sentez le gaz… Sortez avec tout le monde, puis appelez de dehors le 118."],
+  ["Fuite, bruit, odeur de gaz…"],
+  ["Une chaudière ancienne mérite une décision préparée…"],
+  ["Pompiers : 118"], ["Bei Feuer 118 anrufen"], ["Comptez 118 francs de…"],
+]) dire(consignesCoupees(t).size === 0, "vert  coupee", [...consignesCoupees(t)][0] ?? t[0].slice(0, 80));
+{
+  const coupees = (o) => controlerPromesses(site({ "/": { lang: "fr-CH", ...o } })).refus.filter((x) => x.regle === "coupee");
+  dire(coupees({ corps: "<p>Bien.</p>", tete: '<meta name="description" content="Odeur de gaz : sortez avec tout le monde, puis appelez le 118 de …">' }).length === 1, "rouge coupee, dans une description");
+  dire(coupees({ corps: `<article><h3>Gaz</h3><p>Sortez avec tout le monde, puis appelez le 118 de… <a href="/gaz/">Lire</a></p></article>` }).length === 1, "rouge coupee, dans une carte de resume");
+  dire(coupees({ corps: `<p>${CONSIGNE.fr}</p>` }).length === 0, "vert  coupee, la consigne entiere");
+}
 
 const pageGaz = (lang, corps, tete = "") => controlerPromesses(site({ "/": { lang, corps, tete } })).refus.filter((x) => x.regle === "gaz");
 dire(pageGaz("fr-CH", "<h2>Odeur de gaz</h2><ol><li>Sortez.</li><li>Fermez le <strong>robinet de gaz</strong>.</li></ol>").length === 1, "rouge gaz, une liste dans une page");

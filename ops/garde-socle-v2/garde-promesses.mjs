@@ -27,6 +27,7 @@
  * sans dire de sortir. La phrase commune passe. Flamme : refuse bougie, briquet ou
  * encens pour chercher un courant d'air ou un tirage. Monoxyde : un malaise pres d'un
  * appareil a combustion, ou un detecteur qui sonne, veut la sortie et le 144 ou le 118.
+ * Une consigne de securite coupee dans un resume ou une description est refusee.
  *
  * Exceptions, une raison par ligne :
  *   [{ "phrase": "la phrase entiere", "page": "/adresse/", "raison": "pourquoi" }]
@@ -377,6 +378,33 @@ export function gestesMonoxyde(textes) {
 /** Les gestes dangereux : odeur de gaz, flamme, monoxyde. */
 export const dangers = (textes) => [...gestesGaz(textes), ...gestesFlamme(textes), ...gestesMonoxyde(textes)];
 
+/*
+ * Une consigne de securite coupee par un resume : « appelez le 118 de … ». Coupee
+ * veut dire : des points de suspension, un petit mot a la fin sans point, ou le
+ * debut d'une phrase qui est entiere ailleurs dans le site. Une coupe faite par la
+ * mise en page (`line-clamp`) ne se voit pas dans le HTML.
+ */
+const APPELER = "(?:appel(?:ez|er)|compos(?:ez|er)|alert(?:ez|er)|rufen Sie|ruft|anrufen|wählen Sie|alarmieren Sie|alarmieren)";
+const CONSIGNE_DITE = re(`\\b${APPELER}\\b[^.;!?]{0,70}\\b(?:112|117|118|144|145|dehors|draussen|pompiers|secours|Feuerwehr)\\b|\\b(?:112|117|118|144|145) (?:de|depuis|von) (?:dehors|draussen)\\b|\\b(?:118|144)\\b[^.;!?]{0,20}\\b(?:anrufen|wählen|alarmieren)\\b|\\bsort(?:ez|ir) (?:avec|tous|tout|immédiatement|du|de)\\b|\\bn'(?:allumez|actionnez|y touchez)\\b|\\bne (?:touchez|rallumez|réarmez|remettez|téléphonez)\\b|\\bremettez-le une seule fois\\b|\\balle hinaus\\b|\\bverlassen Sie (?:das|die|sofort)\\b|\\bkein(?:e|en)? (?:Licht|Schalter|Funken|Klingel)\\b|\\bnicht (?:berühren|anfassen|wieder einschalten)\\b|\\bnur einmal (?:wieder )?ein(?:schalten|legen)?\\b`);
+const ODEUR_ANNONCEE = re("(?:odeur de gaz|gasgeruch)\\s*:\\s*(?:\\p{L}+['’]?\\s*){0,3}$");
+const POINTS = /(?:…|\.{3})(?=["»”)\]]*\s*(?:$|\p{Lu}))/u;
+const MOT_EN_L_AIR = re("\\b(?:le|la|les|l'|de|du|des|d'|et|ou|puis|à|au|aux|un|une|en|avec|sans|dans|pour|par|sur|qui|que|si|ne|n'|der|die|das|den|dem|des|und|oder|dann|von|vom|mit|zu|zum|zur|im|in|am|eine|einen|einem|ohne|bei|für)\\s*$");
+
+/** Les consignes de securite coupees, parmi toutes les phrases d'un site. */
+export function consignesCoupees(liste) {
+  const net = (t) => t.replace(/[\u00a0\u202f\u2009]/g, " ").replace(/[’ʼ]/g, "'").replace(/\s+/g, " ").trim();
+  const dites = [...new Set(liste.map(net))].filter((p) => CONSIGNE_DITE.test(p) || ODEUR_ANNONCEE.test(p.replace(/(?:…|\.{3}).*$/u, "")));
+  return new Set(dites.filter((p) => {
+    const points = p.match(POINTS);
+    if (points) {
+      const avant = p.slice(0, points.index);
+      return (CONSIGNE_DITE.test(avant) || ODEUR_ANNONCEE.test(avant)) && !CONSIGNE_DITE.test(p.slice(points.index));
+    }
+    if (/[.!?:;)»"”]$/.test(p)) return false;
+    return MOT_EN_L_AIR.test(p) || (p.length > 25 && dites.some((q) => q.length > p.length + 1 && q.startsWith(p) && /^[\p{L}\p{N}\s'-]/u.test(q.slice(p.length))));
+  }));
+}
+
 /** Les fichiers de textes, hors du site ou dans ses sources : gestes dangereux seulement. */
 export function controlerTextes(dossier) {
   const out = [];
@@ -445,6 +473,7 @@ export function controlerPromesses(dossier, { exceptions = [], sans = [], tout =
   const jugees = new Map(); /* menu et pied reviennent sur chaque page : une phrase se juge une fois */
   const servies = new Set();
   let lues = 0;
+  const consignes = [];
   const langues = new Set();
   for (const p of pages) {
     const adresse = `/${p.replace(/(^|\/)index\.html$/, "$1")}`;
@@ -454,6 +483,7 @@ export function controlerPromesses(dossier, { exceptions = [], sans = [], tout =
     const lang = html.match(/<html\b[^>]*\blang="([a-z]{2})/i)?.[1].toLowerCase();
     const langue = lang === "fr" || lang === "de" ? lang : null;
     langues.add(langue);
+    const dansLaPage = phrasesDePage(html);
     const noter = (regle, phrase, extrait, ou) => {
       const e = exceptions.findIndex((x) => memePhrase(x.phrase) === memePhrase(phrase) && (!x.page || x.page === adresse));
       if (e >= 0) return servies.add(e);
@@ -462,7 +492,8 @@ export function controlerPromesses(dossier, { exceptions = [], sans = [], tout =
       trouvees.get(cle).pages.add(adresse);
       return trouvees.get(cle).ou.add(ou);
     };
-    for (const { ou, phrase } of phrasesDePage(html)) {
+    for (const { ou, phrase } of dansLaPage) {
+      if (ou !== "champ") consignes.push({ ou, phrase, noter });
       const id = `${langue}|${phrase}`;
       if (!jugees.has(id)) jugees.set(id, promesses(phrase, langue));
       for (const { regle, extrait } of jugees.get(id)) noter(regle, phrase, extrait, ou);
@@ -473,6 +504,8 @@ export function controlerPromesses(dossier, { exceptions = [], sans = [], tout =
       for (const [ou, textes] of [["texte", corps], ["donnees structurees", textesStructures(html).textes]]) for (const x of dangers(textes)) noter(x.regle, x.phrase, x.extrait, ou);
     }
   }
+  const coupees = consignesCoupees(consignes.map((x) => x.phrase));
+  for (const { ou, phrase, noter } of consignes) if (coupees.has(memePhrase(phrase))) noter("coupee", phrase, phrase.slice(-40), ou);
   const toutes = [...trouvees.values()].map((x) => ({ ...x, pages: [...x.pages], ou: [...x.ou] })).sort((a, b) => a.regle.localeCompare(b.regle) || b.pages.length - a.pages.length);
   return {
     pages: lues,
@@ -533,7 +566,7 @@ function principal() {
     console.error(`GARDE_PROMESSES_FAIL ${r.refus.length} phrase(s) promettent au nom de l'entreprise :`);
     for (const x of r.refus.slice(0, 60)) console.error(`  - ${dire(x)}`);
     if (r.refus.length > 60) console.error(`  (+${r.refus.length - 60}, tout voir : --json)`);
-    console.error("En faire un conseil au client (« Demandez... », « Fragen Sie... »), ou l'ecrire dans promesses-exceptions.json avec sa raison. Regle « gaz » : mettre la consigne commune, CONSIGNES.gaz. Regle « flamme » : une bande de papier fin ou une lampe de poche a la place. Regle « monoxyde » : dire de sortir et donner le 144 ou le 118.");
+    console.error("En faire un conseil au client (« Demandez... », « Fragen Sie... »), ou l'ecrire dans promesses-exceptions.json avec sa raison. Regle « gaz » : mettre la consigne commune, CONSIGNES.gaz. Regle « flamme » : une bande de papier fin ou une lampe de poche a la place. Regle « monoxyde » : dire de sortir et donner le 144 ou le 118. Regle « coupee » : ecrire la consigne entiere, ou un resume qui n'en parle pas.");
     process.exit(1);
   }
   console.log(`GARDE_PROMESSES_OK ${r.pages} page(s) lues, aucune promesse au nom de l'entreprise`);

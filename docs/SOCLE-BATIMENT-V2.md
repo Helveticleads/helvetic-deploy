@@ -596,6 +596,9 @@ node scripts/garde-promesses-commune.mjs dist/public
   courant d'air ou un tirage, ou lire les reflets d'un vitrage. Une bande de papier fin
   ou une lampe de poche montre la même chose. `--gaz`
   juge aussi cette règle.
+- **Consigne coupée**, règle « coupee » : une consigne de sécurité arrêtée par un résumé
+  ou une description, « appelez le 118 de … ». Écrire la consigne entière, ou un résumé
+  qui n'en parle pas. Une coupe faite par le CSS (`line-clamp`) échappe à la garde.
 - **Monoxyde**, règle « monoxyde » : maux de tête, nausées ou vertiges près d'un
   appareil à combustion, ou un détecteur qui sonne. Le passage dit de sortir et donne
   le 144 ou le 118 ; « on coupe l'appareil, on aère » seul est refusé.
@@ -662,6 +665,7 @@ plus simple est de relancer `poser-v2.mjs` : il ne remplace que ces fichiers.
 | 23.12.2026 | tableaux : au téléphone, une carte par ligne (§ 7) | `src/components/socle/Tableau.tsx` et `src/components/socle/tableau.css` (nouveaux, facultatifs), à la place des `<table>` coupés à droite ; `scripts/socle-manifeste.json` |
 | 23.12.2026 | garde commune : odeur de gaz renvoyée au formulaire, flamme pour chercher l'air (§ 14) | `scripts/garde-promesses-commune.mjs`, `scripts/socle-manifeste.json` |
 | 23.12.2026 | garde commune : monoxyde, sortir et le numéro (§ 14) | `scripts/garde-promesses-commune.mjs`, `scripts/socle-manifeste.json` |
+| 23.12.2026 | garde commune : consigne de sécurité coupée dans un résumé (§ 14) | `scripts/garde-promesses-commune.mjs`, `scripts/socle-manifeste.json` |
 | 23.12.2026 | refus 20, chaque réponse dans le HTML envoyé (§ 9) | `scripts/garde-faq.mjs` (nouveau), `scripts/garde-socle-v2.mjs`, `scripts/socle-manifeste.json` ; rendre les réponses repliées : `<details>`, panneau `hidden` avec son texte, ou `forceMount` chez Radix |
 | 23.12.2026 | refus 21, une consigne de danger se lit sans clic (§ 9) | `scripts/garde-faq.mjs`, `scripts/garde-socle-v2.mjs`, `scripts/socle-manifeste.json` ; écrire la consigne aussi en haut de la page |
 | 23.12.2026 | menu : `debuts`, plusieurs débuts d'adresse par famille (§ 2) ; refus 19 étendu aux pages sans famille active | `src/components/layout/Header.tsx`, `src/components/socle/contrat.ts`, `scripts/garde-socle-v2.mjs`, `scripts/socle-manifeste.json` ; dans `menu.ts`, `debuts` là où les villes ont une autre adresse que leur famille |
