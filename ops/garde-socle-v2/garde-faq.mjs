@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * GARDE DES REPONSES (demande de Frederic du 23.12.2026).
+ * GARDE DES REPONSES (demande du proprietaire du 23.12.2026).
  *
  * Une question affichee a sa reponse dans le HTML envoye, meme repliee : sinon un
  * moteur de recherche, ou un visiteur sans JavaScript, ne lit que la question. Et

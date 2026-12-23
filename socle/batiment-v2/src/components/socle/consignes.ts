@@ -1,7 +1,7 @@
 /*
  * SOCLE BATIMENT V2 : les consignes de danger, les memes sur tous les sites.
  *
- * Textes decides par Frederic, au mot pres : un site les importe, il ne les
+ * Textes decides par le proprietaire, au mot pres : un site les importe, il ne les
  * reecrit pas. Une consigne se voit sans clic, en haut de la page, jamais
  * seulement dans une FAQ repliee ni sous le bandeau des cookies.
  */

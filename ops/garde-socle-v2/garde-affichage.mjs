@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * GARDE DE L'AFFICHAGE (demande de Frederic, 23.12.2026) : la page affichee est
+ * GARDE DE L'AFFICHAGE (demande du proprietaire, 23.12.2026) : la page affichee est
  * bien la page servie.
  *
  * Vecu en ligne le meme jour : le HTML servi etait juste, puis JavaScript

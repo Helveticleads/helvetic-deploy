@@ -309,7 +309,7 @@ const TRACES = new Set(`
 export const traceDe = (d) => crypto.createHash("sha256").update((d.match(/-?\d+(?:\.\d+)?/g) ?? []).slice(0, 12).map((x) => Number(x).toFixed(1)).join(" ")).digest("hex").slice(0, 8);
 export const MENTION = { fr: "Contours des cantons : © swisstopo", de: "Kantonsgrenzen: © swisstopo" };
 
-/** La source des contours (accord de Frederic, 23.12.2026) : due si une page les montre, absente sinon. */
+/** La source des contours (accord du proprietaire, 23.12.2026) : due si une page les montre, absente sinon. */
 export function verifierMention(racine, pages, langue) {
   const contour = (svg) => [...svg.matchAll(/\sd=["']([^"']+)["']/g)].some((m) => TRACES.has(traceDe(m[1])));
   const planches = new Map();

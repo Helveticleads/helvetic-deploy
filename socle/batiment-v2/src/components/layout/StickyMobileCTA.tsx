@@ -12,7 +12,7 @@
  * Elle est cachee a partir de `lg`, la ou la barre d'en-tete porte deja le
  * numero ou le bouton « Appeler ».
  *
- * Regle du telephone du batiment (Frederic, 05.11.2026) : des que le numero
+ * Regle du telephone du batiment (le proprietaire, 05.11.2026) : des que le numero
  * est renseigne, il est ECRIT en clair au-dessus des boutons, avec sa mention
  * (les horaires d'appel, « Lun-ven 10 h - 19 h »). Vide, ou `ligne: false`,
  * rien de telephonique n'est rendu.

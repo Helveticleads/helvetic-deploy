@@ -1,7 +1,7 @@
 /*
  * SOCLE BATIMENT V2 : un vrai tableau. Au telephone, chaque ligne devient une
  * carte et l'en-tete de colonne revient devant chaque valeur : rien n'est coupe,
- * rien ne defile de cote. Repris de vitrerie, demande de Frederic du 23.12.2026.
+ * rien ne defile de cote. Repris de vitrerie, demande du proprietaire du 23.12.2026.
  *
  * Les `role` sont ecrits : un tableau affiche en blocs les perd dans certains
  * navigateurs. L'en-tete repete est masque aux lecteurs d'ecran, qui lisent

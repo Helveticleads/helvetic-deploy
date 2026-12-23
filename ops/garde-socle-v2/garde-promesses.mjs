@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * GARDE DES PROMESSES (decision de Frederic du 23.12.2026), francais et allemand.
+ * GARDE DES PROMESSES (decision du proprietaire du 23.12.2026), francais et allemand.
  *
  * Un site du parc recoit une demande et la fait suivre : il ne promet rien au nom
  * de l'entreprise qui fera les travaux. Prix annonce avant, controle a la fin,
@@ -59,6 +59,12 @@ const FR = {
   travaux: "(?:travaux|travail|intervention|déplacement|réparation|remplacement|chantier|départ|visite|pose|dépannage)",
   qui: "(?:professionnel|technicien|intervenant|artisan|entreprise|plombier|couvreur|ramoneur|vitrier|serrurier|électricien|peintre|poseur|installateur|prestataire|spécialiste|équipe)s?",
 };
+/* « L'entreprise qui a couvert le toit » : un couvreur au travail, pas une assurance. */
+const TOIT = " (?:le|la|les|un|une|des|votre|vos|ce|cette|ces|son|sa) (?:toits?|toitures?)\\b";
+/* « Un contrôle en fin d'été » : un moment de l'annee, pas la fin du chantier. */
+const HORS_SAISON = "(?! ?(?:l')?(?:été|hiver|automne|printemps)\\b)";
+/* « Partagez les frais par écrit » : deux voisins entre eux, pas un prix annonce. */
+const HORS_PARTAGE = "(?<!\\b(?:partagez|répartissez) (?:les |ces |vos |tous les )?)";
 const DE = {
   preis: "(?:Preis\\p{L}*|Offerte|Kosten\\p{L}*|KV|Festpreis|\\p{L}*[zZ]uschl[aä]g\\p{L}*|Mehrkosten|Aufpreis|Tarif|Betrag|Angebot|Positionen)",
   avant: "(?:vorab|vorher|vorgängig|im Voraus|bevor|vor (?:dem|der|den|jedem|jeder|allen)?\\s?(?:kostenpflichtigen )?(?:Einsatz|Arbeit\\p{L}*|Beginn|Eingriff|Start|Montage|Reparatur|Anfahrt|Ausrücken|Termin|Auftrag))",
@@ -84,7 +90,7 @@ const ACCES = {
 export const REGLES = [
   /* 1. Le prix annonce ou convenu avant le deplacement ou les travaux. */
   ["prix", "fr", `\\b${FR.prix}\\b${ENTRE(40)}\\b(?:annonc|communiqu|confirm|valid|fix|présent|chiffr|donn|indiqu|précis|accept)ée?s?\\b${ENTRE(40)}\\b${FR.avant}`],
-  ["prix", "fr", `\\b${FR.prix}\\b${ENTRE(40)}\\b(?:convenu|connu|établi|remis|défini|écrit)e?s?\\b${ENTRE(30)}\\b${FR.avant}`],
+  ["prix", "fr", `${HORS_PARTAGE}\\b${FR.prix}\\b${ENTRE(40)}\\b(?:convenu|connu|établi|remis|défini|écrit)e?s?\\b${ENTRE(30)}\\b${FR.avant}`],
   ["prix", "fr", `\\b(?:devis|prix|tarif)s?(?: (?:clair|écrit|détaillé|gratuit|ferme|fixe|précis|complet)s?){0,2} avant (?:les |tous |tout |toute |votre |le |l'|chaque )?${FR.travaux}\\b`],
   ["prix", "fr", `\\b(?:annonce|communique|confirme|donne|indique|précise|fixe|chiffre|établit|remet|envoie|propose|présente)(?:nt|ons)?\\b${ENTRE(50)}\\b${FR.prix}\\b${ENTRE(50)}\\b${FR.avant}`],
   ["prix", "fr", `\\bvous (?:connaissez|savez|recevez)\\b${ENTRE(40)}\\b${FR.prix}\\b${ENTRE(40)}\\b${FR.avant}`],
@@ -100,8 +106,8 @@ export const REGLES = [
   ["prix", "de", `\\b${DE.avant}${ENTRE(50)}\\berhalten\\b${ENTRE(50)}\\b${DE.preis}\\b|\\b(?:vorab|vorher) in der Offerte\\b`],
 
   /* 2. Le controle, l'essai ou le nettoyage a la fin. */
-  ["controle", "fr", `\\b(?:contrôle|test|essai|vérification|nettoyage)s?\\b${ENTRE(25)}\\b(?:à la fin|en fin (?:de|d')|systématique|avant (?:notre|son|le) départ)`],
-  ["controle", "fr", `\\b(?:contrôle|vérifie|teste|nettoie|ramasse|évacue)(?:nt|ons)?\\b${ENTRE(60)}\\b(?:avant de (?:partir|quitter|descendre|repartir)|à la fin|en fin (?:de|d'))`],
+  ["controle", "fr", `\\b(?:contrôle|test|essai|vérification|nettoyage)s?\\b${ENTRE(25)}\\b(?:à la fin|en fin (?:de|d')${HORS_SAISON}|systématique|avant (?:notre|son|le) départ)`],
+  ["controle", "fr", `\\b(?:contrôle|vérifie|teste|nettoie|ramasse|évacue)(?:nt|ons)?\\b${ENTRE(60)}\\b(?:avant de (?:partir|quitter|descendre|repartir)|à la fin|en fin (?:de|d')${HORS_SAISON})`],
   ["controle", "fr", `\\bchantier (?:laissé |rendu )?(?:propre|nettoyé)\\b`],
   ["controle", "de", `\\b(?:zum|am) Schluss (?:wird|werden|erfolgt)\\b${ENTRE(80)}(?:\\b(?:kontrolliert|geprüft|gereinigt|getestet)\\b|\\p{L}*[kK]ontrolle\\b)`],
   ["controle", "de", `\\b(?:mit|samt)(?: \\p{L}+)? (?:Schluss|End|Abschluss)kontrolle\\b|\\b(?:inklusive|inkl\\.) \\p{L}*kontrolle\\b|\\bsauberer Abschluss\\b`],
@@ -118,7 +124,7 @@ export const REGLES = [
   /* 4. L'assurance de l'entreprise, prouvee ou annoncee. */
   ["assurance", "fr", `\\battestations?\\b${ENTRE(40)}\\bassurance\\b${ENTRE(40)}\\b(?:sur (?:simple )?demande|disponible|fournie?|remise?|à disposition|présentée?)`],
   ["assurance", "fr", `\\b(?:assurance|RC)\\b${ENTRE(30)}\\b(?:sur (?:simple )?demande|attestée|prouvée|vérifiée)\\b`],
-  ["assurance", "fr", `\\b${FR.qui}\\b(?: \\p{L}+){0,3} (?:assuré|couvert)e?s?\\b(?! par)|\\bassurée?s? en (?:RC|responsabilité)`],
+  ["assurance", "fr", `\\b${FR.qui}\\b(?: \\p{L}+){0,3} (?:assuré|couvert)e?s?\\b(?! par)(?!${TOIT})|\\bassurée?s? en (?:RC|responsabilité)`],
   ["assurance", "de", `\\b(?:Versicherungs(?:nachweis|bestätigung|bescheinigung)|Nachweis der (?:Haftpflicht|Versicherung)\\p{L}*)\\b${ENTRE(50)}\\b(?:auf (?:Wunsch|Anfrage|Verlangen)|verfügbar|vorgelegt|erhältlich|liegt vor)\\b`],
   ["assurance", "de", `\\bauf (?:Wunsch|Anfrage)\\b${ENTRE(50)}\\bVersicherungs(?:nachweis|bestätigung)`],
   ["assurance", "de", `\\bversicherte[rnms]? ${DE.wer}|\\b${DE.wer}\\b(?: \\p{L}+){0,3} (?:haftpflicht)?versichert\\b`],
@@ -282,7 +288,7 @@ export function phrasesDePage(html) {
 /* ------------------------------------------------------------------ */
 
 /*
- * Decision de Frederic du 23.12.2026 : une seule consigne sur tout le parc. Pres
+ * Decision du proprietaire du 23.12.2026 : une seule consigne sur tout le parc. Pres
  * d'une odeur de gaz, rien ne fait fermer un robinet, ouvrir une fenetre, meme en
  * passant (21 h), ni frapper chez les voisins : on sort, puis on appelle de dehors.
  * Un texte technique qui ne parle ni d'odeur ni de fuite de gaz n'est pas juge.

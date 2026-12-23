@@ -154,6 +154,23 @@ const site = (pages) => {
   return d;
 };
 const lu = (page, o) => controlerPromesses(site({ "/": page }), o);
+/* Toiture, 24.12.2026 : trois phrases justes passent, et leurs voisines sabotees restent refusees. */
+for (const x of [
+  "le nom de l'entreprise qui a couvert le toit ;",
+  "Un contrôle en fin d'été attrape les trois à la fois : le soleil a fini son travail et le gel n'a pas commencé.",
+  "Partagez les frais par écrit, avant la commande.",
+]) dire(promesses(x, "fr").length === 0, "toiture, phrase juste", x);
+for (const [regle, x] of [
+  ["assurance", "Une entreprise couverte pour tous les dégâts."],
+  ["assurance", "L'artisan est couvert en cas de dégât sur le toit."],
+  ["controle", "Un contrôle en fin de chantier est prévu."],
+  ["controle", "Nettoyage en fin de journée."],
+  ["controle", "Le professionnel contrôle le toit en fin d'intervention."],
+  ["prix", "Frais par écrit, avant la commande."],
+  ["prix", "Les frais sont établis par écrit avant les travaux."],
+  ["prix", "Partagez vos photos, le prix est convenu avant la visite."],
+]) dire(promesses(x, "fr").some((p) => p.regle === regle), `toiture, promesse refusee (${regle})`, x);
+
 const P = "Le prix est annoncé avant le déplacement.";
 const LD = (o) => `<script type="application/ld+json">${JSON.stringify(o)}</script>`;
 for (const [nom, page, ou] of [
