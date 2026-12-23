@@ -1,6 +1,6 @@
 {
   "socle": "batiment",
-  "version": 11,
+  "version": 12,
   "note": "Empreintes du contenu normalise (zones libres retirees). Refaire avec: node ops/garde-socle/manifeste.mjs",
   "fichiers": [
     {
@@ -37,7 +37,7 @@
       "source": "src/components/HeroForm.tsx",
       "chemin": "src/components/HeroForm.tsx",
       "optionnel": true,
-      "empreinte": "eb743c067d4689ee3fc1945d0bce3b2b67ec0fb8db5e44932777a545f1028e17"
+      "empreinte": "40b059e39ce55acb97ff557c260328db4565d0036f866eb332f4ed555209c342"
     },
     {
       "source": "src/data/navigation.ts",

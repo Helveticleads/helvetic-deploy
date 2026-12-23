@@ -288,7 +288,7 @@ export function HeroForm({
             </button>
             <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <ShieldCheck className="h-3.5 w-3.5 text-success" />
-              {SITE_CONFIG.responseText}. Vos données ne sont jamais revendues.
+              {SITE_CONFIG.responseText}. Vos données servent à traiter votre demande. Elles sont communiquées à l'entreprise qui vous répond.
             </p>
           </form>
         )}
