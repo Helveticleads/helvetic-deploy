@@ -107,6 +107,9 @@ const build = JSON.parse(lire(ici("package.json"))).scripts?.build ?? "";
 const existe = (p) => fs.existsSync(ici(p));
 const layout = ["src/components/layout/Layout.tsx", "src/components/Layout.tsx"].find(existe);
 const index = existe("src/index.css") ? lire(ici("src/index.css")) : "";
+const declares = (t) => new Set([...t.matchAll(/(--socle-[a-z-]+)\s*:/g)].map((m) => m[1]));
+const duSite = declares(existe("src/styles/jetons.css") ? lire(ici("src/styles/jetons.css")) : "");
+const jetonsManquants = [...declares(lire(path.join(socle, "exemples/src/styles/jetons.css")))].filter((v) => !essai || duSite.size > 0).filter((v) => !duSite.has(v));
 const gestes = [
   [true, "remplir src/data/menu.ts, pied.ts, formulaire.ts, src/styles/jetons.css et src/components/identite/ (les modeles sont ceux d'un metier fictif)"],
   [!layout || !/<Pied\b/.test(lire(ici(layout))), `${layout ?? "le Layout du site"} : monter <Pied /> de "@/components/layout/Pied" a la place de l'ancien pied, et retirer la cale posee sous lui (le pied reserve la place de la barre du bas). Lien de rappel du site : <Pied rappel={<RappelLink />} /> ; en allemand, sans icone de telephone`],
@@ -118,8 +121,10 @@ const gestes = [
   [!/garde-socle-v2\.mjs(?!\s+--pages)/.test(build), "package.json, build : ajouter `node ./scripts/garde-socle-v2.mjs` juste apres `node ./scripts/garde-socle.mjs`"],
   [!/lastmod\.mjs/.test(build), "package.json, build : ajouter `node ./scripts/lastmod.mjs dist/public --verifier --sitemap` apres socle-liens.mjs ; avant cela, `--ecrire` une premiere fois et commiter scripts/lastmod.json"],
   [!/garde-socle-v2\.mjs\s+--pages/.test(build), "package.json, build : ajouter `node ./scripts/garde-socle-v2.mjs --pages dist/public` en toute fin"],
+  [jetonsManquants.length > 0, `src/styles/jetons.css : ajouter ${jetonsManquants.join(", ")} (modele et contraste : socle/batiment-v2/exemples/src/styles/jetons.css)`],
   [!existe("scripts/redirections-declarees.json"), "si le serveur redirige des adresses du site : les ecrire dans scripts/redirections-declarees.json, { \"/ancienne\": \"/cible/\" }"],
   [/\bcreateRoot\b/.test(existe("src/main.tsx") ? lire(ici("src/main.tsx")) : ""), "hydrateRoot, SEULEMENT si l'architecture le demande pour ce site : trois gestes ensemble dans main.tsx, entry-server.tsx et le composant de tete, puis `node ops/garde-socle-v2/controle-hydratation.mjs dist/public` (doc, § 13)"],
+  [true, "si `garde-socle-v2.mjs` refuse une valeur changeante au premier rendu (refus 13) : une date d'article s'ecrit avec `timeZone: \"Europe/Zurich\"`, une annee se retire, le reste se remplit dans useEffect"],
   [true, "en DERNIER, juste avant la mise en ligne et apres le deplacement de l'etiquette v1 : `garde_socle_version: batiment-v2` dans le deploy.yml du site"],
 ].filter(([aFaire]) => aFaire);
 console.log(`\n${essai ? "Essai : rien n'est ecrit. " : ""}${ecrire.length} fichier(s)${essai ? " a ecrire" : " ecrit(s)"}, ${garder.length} garde(s). Gestes a la main :`);

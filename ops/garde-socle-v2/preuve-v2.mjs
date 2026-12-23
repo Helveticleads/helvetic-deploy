@@ -15,6 +15,8 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { controlerLiens, lireRedirections } from "./garde-liens.mjs";
+import { controlerHydratation } from "./controle-hydratation.mjs";
+import { chargerTypescript, premierRendu } from "./garde-premier-rendu.mjs";
 import { mettreAJour, perimees, poserDates, releve } from "./lastmod.mjs";
 import { CLES_SITES, couleursEnDur, verifierLocalites, verifierPages, verifierSource } from "./verifier-v2.mjs";
 
@@ -44,7 +46,7 @@ const MODELE = () => ({
   ],
   pied: ["/faq/", "/contact/"],
   pages: ["", "services", "services/un", "services/deux", "services/trois", "villes", "villes/lausanne", "tarifs", "faq", "contact"],
-  titres: {}, descriptions: {}, ferme: null,
+  menuActif: "#444", titres: {}, descriptions: {}, ferme: null,
   corps: { services: '<a href="/services/trois/">Trois</a>' },
   cles: CLES_SITES[D],
   formulaire: true, noscript: true, disabled: " disabled=\"\"", nav: 1, script: "",
@@ -57,12 +59,13 @@ function construire(m) {
   const formulaire = m.formulaire ? `<div id="hero-form" class="f2" data-cles="${m.cles}"><noscript>${m.noscript ? '<p class="f2-sans-js">Activez JavaScript.</p>' : ""}</noscript><form><fieldset><button type="button" value="a">A</button><button type="button" value="b">B</button></fieldset><fieldset></fieldset><fieldset><input type="tel"/><button type="submit"${m.disabled}>Envoyer</button></fieldset></form></div>` : "";
   for (const p of [...m.pages, "404.html"]) {
     const u = `https://${D}/${p ? `${p}/` : ""}`;
-    const html = `<!DOCTYPE html><html lang="fr-CH"><head><title>${m.titres[p] ?? `Page ${p}`}</title><meta name="description" content="${m.descriptions[p] ?? `Page ${p}, ${"texte ".repeat(12)}fin.`}"/>${m.ferme === p ? '<meta name="robots" content="noindex, follow"/>' : ""}${p === "404.html" ? "" : `<link rel="canonical" href="${u}"/>`}</head><body><header>${p === m.sansNav ? "" : nav.repeat(m.nav)}</header><main><h1>${p}</h1><p>Texte propre a ${p}.</p>${p === "" ? formulaire : ""}${m.corps[p] ?? ""}</main><footer class="s2-pied">${m.pied.map((h) => `<a href="${h}">x</a>`).join("")}</footer>${m.script ? `<script src="/assets/app.js"></script>` : ""}</body></html>`;
+    const html = `<!DOCTYPE html><html lang="fr-CH"><head><title>${m.titres[p] ?? `Page ${p}`}</title><meta name="description" content="${m.descriptions[p] ?? `Page ${p}, ${"texte ".repeat(12)}fin.`}"/>${m.ferme === p ? '<meta name="robots" content="noindex, follow"/>' : ""}${p === "404.html" ? "" : `<link rel="canonical" href="${u}"/>`}<link rel="stylesheet" href="/assets/j.css"/></head><body><header>${p === m.sansNav ? "" : nav.repeat(m.nav)}</header><main><h1>${p}</h1><p>Texte propre a ${p}.</p>${p === "" ? formulaire : ""}${m.corps[p] ?? ""}</main><footer class="s2-pied">${m.pied.map((h) => `<a href="${h}">x</a>`).join("")}</footer>${m.script ? `<script src="/assets/app.js"></script>` : ""}</body></html>`;
     const f = p === "404.html" ? "404.html" : path.join(p, "index.html");
     fs.mkdirSync(path.dirname(path.join(dossier, f)), { recursive: true });
     fs.writeFileSync(path.join(dossier, f), html);
   }
   fs.mkdirSync(path.join(dossier, "assets"));
+  fs.writeFileSync(path.join(dossier, "assets/j.css"), `:root{--or:${m.menuActif};--socle-panneau-fond:#fff;--socle-menu-actif:var(--or)}`);
   fs.writeFileSync(path.join(dossier, "assets/icones.svg"), '<svg><symbol id="a"></symbol></svg>');
   if (m.script) fs.writeFileSync(path.join(dossier, "assets/app.js"), m.script);
   return dossier;
@@ -205,6 +208,58 @@ essayer("src/data/swiss-localities.ts", () => "export const SWISS_LOCALITIES = [
 essayer("package.json", (t) => t.replace(" && node ./scripts/garde-socle-v2.mjs --pages dist/public", ""), "9 build sans la garde des pages", /^9:le build ne lance pas/);
 const complice = (t) => { const m = JSON.parse(t); const p = lireSite("src/components/layout/Pied.tsx"); void p; m.fichiers.find((f) => f.chemin.endsWith("Pied.tsx")).empreinte = "0".repeat(64); return JSON.stringify(m); };
 essayer("scripts/socle-manifeste.json", complice, "9 manifeste du site retouche, vu par la CI", /^9:le manifeste du site .* differe/, { reference });
+
+/* ------------------------------------------------------------------ */
+/* 13. Le premier rendu ; le contraste ; l'hydratation                  */
+/* ------------------------------------------------------------------ */
+
+const ts = chargerTypescript(racine);
+if (!ts) dire(false, "13 TypeScript introuvable", "TYPESCRIPT_DEPUIS=<package.json d'un dossier qui l'a>");
+else {
+  const app = path.join(tmp, "app");
+  const lireRendu = (code, autres = {}) => {
+    fs.rmSync(app, { recursive: true, force: true });
+    for (const [f, t] of Object.entries({ "src/App.tsx": code, ...autres })) { fs.mkdirSync(path.dirname(path.join(app, f)), { recursive: true }); fs.writeFileSync(path.join(app, f), t); }
+    return premierRendu(app, ts).fautes;
+  };
+  const page = (corps, avant = "") => `${avant}\nexport default function App() { ${corps} return null; }`;
+  for (const [nom, code, motif] of [
+    ["annee du pied", "export default function App() { return <p>© {new Date().getFullYear()}</p>; }", /date du jour.*composant App/],
+    ["heure", page("const h = Date.now();"), /date du jour/],
+    ["ouvert ou ferme", page("const o = ouvert();", "const ouvert = () => new Date().getHours() < 19;"), /par ouvert\(\)/],
+    ["hasard", page("const n = Math.random();"), /hasard/],
+    ["largeur d'ecran", page("const [m] = useState(() => window.innerWidth < 768);"), /ecran/],
+    ["matchMedia", page("const m = matchMedia('(min-width: 1px)').matches;"), /ecran/],
+    ["memoire du navigateur, au chargement du module", `const c = localStorage.getItem("c");\n${page("void c;")}`, /memoire.*chargement du module/],
+    ["langue", page("const l = navigator.language;"), /navigator/],
+    ["fuseau", page('const d = new Date("2026-06-09").toLocaleDateString("fr-CH");'), /fuseau/],
+    ["date lue dans le fuseau du visiteur", page('const j = new Date("2026-06-09").getDate();'), /fuseau/],
+  ]) rouge(`13 ${nom}`, lireRendu(code), motif);
+  rouge("13 fonction d'un autre fichier, donnee a useState", lireRendu('import { lireChoix } from "@/lib/choix";\nexport default function App() { const [c] = useState(lireChoix); return c; }', { "src/lib/choix.ts": 'export function lireChoix() { return sessionStorage.getItem("x"); }' }), /memoire.*par lireChoix\(\)/);
+  vert("13 dans un effet, un geste, une minuterie", lireRendu('const envoyer = () => { const t = Date.now(); return t; };\nexport default function App() { const [h, setH] = useState(null); useEffect(() => { setH(new Date().getHours()); setTimeout(() => Math.random(), 1); }, []); const clic = () => sessionStorage.setItem("a", "1"); return <button onClick={() => { envoyer(); clic(); }}>{h}</button>; }'));
+  vert("13 date d'article avec son fuseau", lireRendu(page('const d = new Date("2026-06-09").toLocaleDateString("fr-CH", { timeZone: "Europe/Zurich" });')));
+  vert("13 exception ecrite, avec sa raison", lireRendu(page("// premier-rendu-ok : sert de cle, ne parait pas\n const n = Math.random();")));
+  vert("13 fichier que la page ne charge pas", lireRendu(page(""), { "src/vieux.tsx": "export function Vieux() { return new Date().getFullYear(); }" }));
+}
+
+if (avecJs) {
+  const or = (couleur) => avec((m) => { m.menuActif = couleur; });
+  vert("7 titre de la famille ouverte, contraste 5", await garde(or("hsl(0 0% 43%)"), { js: true, parGabarit: 0 }));
+  rouge("7 titre de la famille ouverte en or sur blanc", await garde(or("hsl(41 88% 61%)"), { js: true, parGabarit: 0 }), /^7:--socle-menu-actif sur --socle-panneau-fond : contraste 1\.\d+/);
+
+  const tete = (p) => `<link rel="canonical" href="https://${D}/${p}"/><meta property="og:title" content="t"/>`;
+  const hydrate = (script) => { const d = fs.mkdtempSync(path.join(tmp, "hyd-")); for (const p of ["", "conseils/a"]) { fs.mkdirSync(path.join(d, p), { recursive: true }); fs.writeFileSync(path.join(d, p, "index.html"), `<!DOCTYPE html><html><head><title>${p}</title><meta name="description" content="d"/>${tete(p)}</head><body><div id="root"><main><h1>x</h1></main></div><script type="module" src="/app.js"></script></body></html>`); } fs.writeFileSync(path.join(d, "app.js"), `const r=document.getElementById("root");r.__reactContainer$x=1;const casser=()=>{console.error("Minified React error #418");r.innerHTML="<main><h1>x</h1></main>"};${script}`); return d; };
+  const hyd = async (s) => (await controlerHydratation(hydrate(s), { onglets: 3 })).defauts.map((d) => `${d.quoi}, ${d.horloge} : ${d.page} ${d.detail}`);
+  vert("hydratation, trois horloges", await hyd(""));
+  rouge("hydratation : HTML redessine", await hyd("casser()"), /HTML servi non garde, aujourd'hui/);
+  const an = new Date().getUTCFullYear();
+  const l2 = await hyd(`if(new Date().getFullYear()>${an})casser()`);
+  rouge("hydratation : casse l'an prochain seulement", l2, new RegExp(`erreur d'hydratation, 15\\.01\\.${an + 1}`));
+  dire(!l2.some((x) => /aujourd'hui|New_York/.test(x)), "vert  hydratation : aujourd'hui, la meme page passe");
+  rouge("hydratation : casse a New York seulement", await hyd('if(new Date("2026-06-09").getDate()!==9)casser()'), /erreur d'hydratation, America\/New_York/);
+  rouge("hydratation : tete videe apres affichage", await hyd('document.querySelector("title").remove()'), /balises de tete changees.*titre 1 -> 0/);
+  rouge("hydratation : canonique en double", await hyd('document.head.append(document.querySelector("link").cloneNode())'), /pas uniques.*canonique 2/);
+}
 
 /* ------------------------------------------------------------------ */
 /* lastmod                                                              */

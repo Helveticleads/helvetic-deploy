@@ -82,6 +82,12 @@
   line-height: var(--socle-hauteur-fine);
   white-space: nowrap;
 }
+/* Ecrit de 1024 a 1279 px seulement : ailleurs, la barre ou celle du bas le porte. */
+.s2-fine-tel {
+  display: none;
+  margin-right: 0.625rem;
+  font-weight: 700;
+}
 .s2-barre {
   display: flex;
   align-items: center;
@@ -92,6 +98,7 @@
   display: flex;
   align-items: center;
   min-width: 0;
+  min-height: 2.75rem;
   margin-right: auto;
 }
 .s2-burger {
@@ -261,7 +268,7 @@
     font-weight: 700;
   }
   .s2-famille[data-actif] .s2-titre {
-    color: var(--socle-action);
+    color: var(--socle-menu-actif);
   }
   .s2-chevron {
     display: grid;
@@ -525,6 +532,9 @@
 
 /* Le libelle court prend la place du long ; le nom du lien reste le long. */
 @media (width >= 64rem) and (width < 80rem) {
+  .s2-fine-tel {
+    display: inline-block;
+  }
   .s2-court {
     display: inline;
   }
@@ -755,9 +765,17 @@
     /* La barre collante du bas ne couvre pas la ligne legale. */
     padding-bottom: 7rem;
   }
-  .s2-pied-colonnes a,
-  .s2-legal :is(a, button) {
-    padding-block: 0.625rem;
+  /* Chaque lien du pied : 44 px de haut et de large au moins. */
+  .s2-pied :is(a, button):not(.s2-bouton) {
+    display: inline-flex;
+    align-items: center;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    padding-block: 0.25rem;
+  }
+  /* Le numero de la bande reste seul sur sa ligne, ses horaires dessous. */
+  .s2-pied .s2-bande-tel > a {
+    display: flex;
   }
 }
 @media (width >= 48rem) {

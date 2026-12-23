@@ -24,10 +24,11 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { adresse, controlerLiens, formeDuSite, juge, lireRedirections, pagesHtml } from "./garde-liens.mjs";
+import { adresse, controlerJs, controlerLiens, formeDuSite, juge, lireRedirections, pagesHtml } from "./garde-liens.mjs";
+import { premierRendu } from "./garde-premier-rendu.mjs";
 
 const lire = (p) => fs.readFileSync(p, "utf8");
-export const LIMITES = { familles: 6, groupes: 6, liens: 8, titre: 70, description: [70, 170] };
+export const LIMITES = { familles: 6, groupes: 6, liens: 8, titre: 70, description: [70, 170], contraste: 4.5 };
 
 /*
  * Ce que le formulaire de chaque site envoie AUJOURD'HUI (releve sur `main` et
@@ -209,6 +210,28 @@ export function verifierLongueurs(racine, pages = pagesHtml(racine)) {
   return defauts;
 }
 
+/* Texte sur fond. La premiere paire est un refus, les autres un avis. */
+const PAIRES = [
+  ["menu-actif", "panneau-fond"], ["texte", "fond"], ["texte-doux", "fond"], ["fine-texte", "fine-fond"], ["action-texte", "action"], ["action-texte", "action-survol"],
+  ["panneau-texte", "panneau-fond"], ["texte-doux", "panneau-fond"], ["panneau-texte", "survol"], ["urgence-texte", "urgence-fond"], ["carte-texte", "carte-fond"],
+  ["form-texte", "form-fond"], ["form-doux", "form-fond"], ["form-erreur", "form-fond"], ["bande-texte", "bande-fond"], ["pied-texte", "pied-fond"], ["pied-titre", "pied-fond"],
+];
+
+/** Le contraste des jetons, couleurs resolues par le navigateur dans la page construite. */
+export async function contrastes(racine, domaine) {
+  let lus = [];
+  const releve = `(async () => {
+    const cv = Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d", { willReadFrequently: true });
+    const e = document.body.appendChild(document.createElement("i"));
+    const rvb = (v) => { e.style.color = ""; e.style.color = "var(--socle-" + v + ")"; cv.clearRect(0, 0, 1, 1); cv.fillStyle = getComputedStyle(e).color; cv.fillRect(0, 0, 1, 1); return [...cv.getImageData(0, 0, 1, 1).data]; };
+    const lum = (c) => { const [r, g, b] = c.map((x) => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    return ${JSON.stringify(PAIRES)}.map(([t, f]) => { const a = rvb(t), b = rvb(f); const [h, l] = [lum(a), lum(b)].sort((x, y) => y - x); return a[3] < 255 || b[3] < 255 ? null : [t, f, (h + 0.05) / (l + 0.05)]; });
+  })()`;
+  const { erreurs } = await controlerJs(racine, ["index.html"], null, domaine, { lecture: { styles: true, espion: "0", releve, recevoir: (_, v) => { lus = v; } } });
+  if (erreurs.length) throw new Error(`contraste illisible : ${erreurs[0]}`);
+  return lus.filter((x) => x && x[2] < LIMITES.contraste).map(([t, f, c]) => ({ refus: t === "menu-actif", dit: `--socle-${t} sur --socle-${f} : contraste ${(Math.floor(c * 100) / 100).toFixed(2)}, ${LIMITES.contraste} au moins` }));
+}
+
 export async function verifierPages(dossier, { redirections = [], js = true, parGabarit = 5 } = {}) {
   const racine = path.resolve(dossier);
   const pages = pagesHtml(racine);
@@ -304,7 +327,9 @@ export async function verifierPages(dossier, { redirections = [], js = true, par
 
   const bilan = await controlerLiens(racine, { redirections, strict: true, js, parGabarit });
   for (const d of bilan.defauts) defauts.push(`10:${d.replace(/^liens:/, "")}`);
-  return { defauts, pages: pages.length, liens: bilan.liens, apres: bilan.apres };
+  const avis = [];
+  if (js) for (const c of await contrastes(racine, domaine)) c.refus ? defauts.push(`7:${c.dit}`) : avis.push(c.dit);
+  return { defauts, avis, pages: pages.length, liens: bilan.liens, apres: bilan.apres };
 }
 
 /* ------------------------------------------------------------------ */
@@ -325,6 +350,14 @@ async function principal() {
   if (o.redirections.length === 0 && fs.existsSync(declarees)) o.redirections.push(lireRedirections(declarees));
 
   const r = o.pages ? await verifierPages(path.resolve(site, o.pages), o) : { defauts: verifierSource({ site, reference: o.reference }) };
+  if (!o.pages) {
+    try {
+      for (const x of premierRendu(site).fautes) r.defauts.push(`13:${x}`);
+    } catch (e) {
+      r.defauts.push(`13:${e.message}`);
+    }
+  }
+  for (const a of r.avis ?? []) console.log(`avis : ${a}`);
   const nom = o.pages ? "GARDE_SOCLE_V2_PAGES" : "GARDE_SOCLE_V2";
   if (r.defauts.length > 0) {
     console.error(`${nom}_FAIL ${r.defauts.length} defaut(s) :`);
@@ -335,7 +368,7 @@ async function principal() {
   }
   console.log(o.pages
     ? `${nom}_OK ${r.pages} page(s), ${r.liens} liens dans le HTML${r.apres ? `, ${r.apres.liens} apres JavaScript sur ${r.apres.pages} page(s)` : ""}, 0 lien absent, 0 redirection`
-    : `${nom}_OK fichiers conformes${o.reference ? " a la reference" : ""}, aucune couleur en dur, jetons complets`);
+    : `${nom}_OK fichiers conformes${o.reference ? " a la reference" : ""}, aucune couleur en dur, jetons complets, rien de changeant au premier rendu`);
 }
 
 if (process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {

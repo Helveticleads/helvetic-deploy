@@ -10,6 +10,7 @@ aucune différence.
 | L0-1 | contrat des données, `Header.tsx`, `Pied.tsx` | fait |
 | L0-2 | `Formulaire.tsx`, `Lien.tsx`, garde v2, outil de pose, `lastmod` | fait |
 | L0-3 | essais complets sur deux sites, témoin v1.6.7, retour en arrière | fait |
+| L0-4 | retours du premier site : premier rendu, menu et pied au téléphone | fait |
 
 ## 1. Qui possède quoi
 
@@ -17,9 +18,10 @@ aucune différence.
 |---|---|---|
 | `src/components/layout/Header.tsx` | socle v2 | en-tête et méga menu |
 | `src/components/layout/Pied.tsx` | socle v2 | pied de page |
+| `src/components/layout/StickyMobileCTA.tsx` | socle v2 | barre collante du bas, dans une région nommée |
 | `src/components/socle/Formulaire.tsx`, `ChampVille.tsx`, `champs.ts`, `formulaire.css`, `ouvrir-formulaire.ts` | socle v2 | formulaire (§ 5) |
 | `src/components/socle/Lien.tsx` | socle v2 | lien interne à la forme `slashFinal` |
-| `scripts/garde-socle-v2.mjs`, `garde-liens.mjs`, `lastmod.mjs` | socle v2 | gardes (§ 9 et 10) |
+| `scripts/garde-socle-v2.mjs`, `garde-liens.mjs`, `garde-premier-rendu.mjs`, `lastmod.mjs` | socle v2 | gardes (§ 9, 10 et 13) |
 | `deploy/csp-batiment.conf` | socle v2 | politique de sécurité en rapport seul (§ 11) |
 | `src/components/socle/contrat.ts` | socle v2 | forme des données, limites |
 | `src/components/socle/textes.ts` | socle v2 | textes des gabarits, FR et DE |
@@ -105,8 +107,9 @@ export const MENU: Menu = {
 - Barre fine : zone, « Demande gratuite · Sans engagement », puis horaires
   d'appel (FR) ou `horairesIntervention` (DE). Ce qui ne tient pas sur la ligne
   disparaît en entier, jamais coupé. Elle s'en va au défilement.
-- Numéro : `SITE_CONFIG.phone`, comme en v1. Écrit dès 1 280 px, bouton
-  « Appeler » en dessous, et dans le tiroir. Vide, rien de téléphonique n'est rendu.
+- Numéro : `SITE_CONFIG.phone`, comme en v1. Écrit dans la barre dès 1 280 px,
+  dans la barre fine de 1 024 à 1 279 px, dans la barre du bas en dessous. Vide,
+  rien de téléphonique n'est rendu.
 
 - WhatsApp, si COMMS allume le canal : icône dès 1 280 px, bouton dans le tiroir.
   De 1 024 à 1 279 px, la barre n'a pas la place.
@@ -122,6 +125,9 @@ compressés au plus). Limite du chantier : 25 Ko.
 au plus), `toujours` (FAQ, journal, À propos, Contact : le type les exige), `legal`
 (liens, ou une action comme « Gérer les cookies »). Deux dispositions :
 `colonnes` (marque au-dessus) et `marge` (marque à gauche).
+
+Au téléphone, chaque lien du pied fait 44 px au moins. La ligne légale porte « © »
+et le nom du site, **sans année** (§ 13).
 
 Le lien « Rappelez-moi » reste au site, parce qu'il marque la demande :
 `<Pied rappel={<RappelLink />} />`. Sur un site DE, sans icône de téléphone.
@@ -220,7 +226,7 @@ texte / fond.
 | Hauteurs | `hauteur-fine`, `hauteur-barre-mobile`, `hauteur-barre` |
 | En-tête | `fond`, `texte`, `texte-doux`, `trait`, `focus`, `caractere`, `fine-fond`, `fine-texte` |
 | Bouton | `action`, `action-survol`, `action-texte` |
-| Panneaux | `panneau-fond`, `panneau-texte`, `icone`, `survol`, `urgence-fond`, `urgence-texte`, `carte-fond`, `carte-texte`, `aide-fond`, `ombre` |
+| Panneaux | `panneau-fond`, `panneau-texte`, `menu-actif`, `icone`, `survol`, `urgence-fond`, `urgence-texte`, `carte-fond`, `carte-texte`, `aide-fond`, `ombre` |
 | Pied | `bande-fond`, `bande-texte`, `pied-fond`, `pied-texte`, `pied-titre`, `pied-trait` |
 | WhatsApp | `whatsapp`, `whatsapp-texte` |
 | Formulaire | `form-fond`, `form-texte`, `form-doux`, `form-trait`, `form-champ`, `form-erreur` |
@@ -228,6 +234,10 @@ texte / fond.
 `colonne` est la largeur minimale d'une colonne du menu : `13.5rem` en français,
 `15.5rem` en allemand. À 1 024 px, un mot de plus de 22 lettres déborde d'une
 colonne de 13,5rem.
+
+`menu-actif` est, au téléphone, le titre de la famille ouverte. Il s'écrit sur
+`panneau-fond` : la garde refuse un contraste sous 4,5. Les autres paires donnent
+un avis dans la sortie du build, sans l'arrêter.
 
 Le fichier règle aussi `scroll-padding-top` : retirer l'ancienne règle du site.
 
@@ -282,12 +292,13 @@ node ./scripts/garde-socle.mjs && node ./scripts/garde-socle-v2.mjs && ... && no
 | 4 | un lien de panneau sans icône, icône absente de la planche, libellé en double |
 | 5 | le menu ou le pied n'est pas une fois et une seule dans chaque page servie, ou un lien y est deux fois |
 | 6 | un lien du menu ou du pied vers un autre site du parc |
-| 7 | une couleur en dur dans un fichier du socle, ou une variable de `jetons.css` qui manque |
+| 7 | une couleur en dur dans un fichier du socle, ou une variable de `jetons.css` qui manque ; `menu-actif` sous 4,5 de contraste |
 | 8 | formulaire absent, incomplet, clés hors de la table, phrase sans JavaScript absente, envoi actif dans le HTML servi |
 | 9 | un fichier du socle modifié ou manquant, ou la garde absente du build |
 | 10 | un lien interne de n'importe quelle page vise une page absente ou redirige, dans le HTML puis après JavaScript |
 | 11 | un titre vide ou de plus de 70 caractères, une description hors de 70 à 170 |
 | 12 | `swiss-localities.ts` : un même nom et un même code postal dans deux cantons, ou une liste illisible |
+| 13 | une valeur changeante au premier rendu (§ 13) |
 
 - Les familles `zones` et `guides` sont hors du refus 3 : leurs pages sont trop
   nombreuses pour le menu. Garder ces deux `id`.
@@ -369,6 +380,20 @@ déplacement de l'étiquette `v1`** : tant qu'elle désigne v1.6.7, le déploiem
 connaît pas cette entrée et s'arrête. Sans cette ligne, il est exactement celui
 d'avant.
 
+### Mettre à jour un site déjà posé
+
+Relancer `poser-v2.mjs` : seuls les fichiers du socle changent, et les gestes qui
+restent sont listés, dont les jetons à ajouter. Puis reconstruire.
+
+**vitrerie, après L0-4**, dans `src/styles/menu-verre.css` :
+
+| Règle | Que faire |
+|---|---|
+| `.s2-nav .s2-famille[data-actif] .s2-titre { color: ... }` | retirer ; écrire `--socle-menu-actif: hsl(var(--tranche));` dans `jetons.css` |
+| `.s2-logo { min-height: 2.75rem; }` | retirer, le socle le fait |
+| `.s2-pied :is(a, button):not(.s2-bouton) { ... }` et `.s2-pied .s2-bande-tel > a { ... }` | retirer, le socle le fait |
+| le reste (`.verre-*`, `.s2-carte`, `.s2-aide`, `.logo-nom`...) | garder : c'est l'identité du site. Ces noms de classes sont au socle ; les relire à chaque mise à jour |
+
 ### Revenir en arrière
 
 Tout tient dans le site : annuler le commit de pose (`git revert`) rend les
@@ -376,10 +401,36 @@ fichiers de la v1.6.7, l'ancien formulaire, l'ancien pied, et retire
 `garde_socle_version`. Poser donc le socle dans **un commit à lui**, avec les
 gestes à la main. Rien à changer dans `helvetic-deploy` ni sur le serveur.
 
-## 13. `hydrateRoot` : possible, pas imposé
+## 13. Reprendre le HTML servi : `hydrateRoot`
 
-Les 8 sites appellent `createRoot` : le HTML servi est jeté puis redessiné. Rien
-ne change sans l'accord de l'architecture, site par site.
+Avec `createRoot`, le HTML servi est jeté puis redessiné. L'architecture dit quand
+un site passe à `hydrateRoot`.
+
+### Rien de changeant au premier rendu
+
+Le HTML est écrit à la construction, l'affichage a lieu des mois plus tard, parfois
+dans un autre fuseau. Une valeur qui change entre les deux casse la page : React
+la redessine, et le titre, la canonique et l'Open Graph paraissent en double.
+Mesuré sur le clone d'essai avec l'année dans le pied : les 433 pages cassées à
+partir du 1er janvier ; et 7 pages à toute heure pour un visiteur de New York, à
+cause des dates d'articles.
+
+Le refus 13 lit le code que la page charge et refuse, dans un composant, un hook,
+un état initial ou au chargement d'un module : date, heure, « ouvert ou fermé »,
+hasard, taille d'écran, mémoire du navigateur, langue, fuseau.
+
+| Valeur | À écrire |
+|---|---|
+| année du pied | rien |
+| date d'un article | `toLocaleDateString("fr-CH", { timeZone: "Europe/Zurich", ... })` |
+| « ouvert ou fermé », choix gardé en mémoire | état vide, rempli dans `useEffect`, place réservée pour que rien ne bouge |
+| différence téléphone et ordinateur | en CSS |
+| valeur qui ne paraît pas à l'écran | la ligne, avec `// premier-rendu-ok : la raison` |
+
+Un composant caché au départ puis montré dans `useEffect`, comme le bandeau des
+cookies, est juste. `node scripts/garde-premier-rendu.mjs` se lance aussi seul.
+
+### Passer à `hydrateRoot`
 
 **Remplacer le seul appel dans `main.tsx` casse la page.** Mesuré sur le clone
 d'essai :
@@ -404,9 +455,10 @@ d'essai :
 node ops/garde-socle-v2/controle-hydratation.mjs <dist/public>
 ```
 
-Il lit toutes les pages et refuse une erreur de React, un HTML servi puis
-redessiné, ou une balise de tête perdue. Environ une minute pour 430 pages.
-Premier essai : vitrerie, à l'étape 3. Aucun autre site avant son résultat.
+Il lit toutes les pages à trois horloges : aujourd'hui, le 15 janvier de l'an
+prochain, et dans le fuseau de New York. Il refuse une erreur de React, un HTML
+redessiné, une balise de tête perdue ou en double. Une minute et demie pour 433
+pages lues trois fois, sur un Mac déjà chargé ; `--onglets` règle le nombre d'onglets.
 
 Mesuré sur le clone d'essai, 390 px, processeur ralenti 4 fois, réseau lent,
 médiane de 3 ; 433 pages lues, 0 erreur, balises de tête conservées :

@@ -35,6 +35,7 @@
   /* Les panneaux */
   --socle-panneau-fond: #ffffff;
   --socle-panneau-texte: #1c1c1c;
+  --socle-menu-actif: #1c1c1c; /* au telephone, le titre de la famille ouverte ; 4.5 sur panneau-fond */
   --socle-icone: #404040;
   --socle-survol: #f2f2f2;
   --socle-urgence-fond: #fdf0e6;

@@ -234,7 +234,13 @@ export function Header() {
         <div className="s2-cadre">
           <span>{MENU.zone}</span>
           <span>{TEXTES_V2.gratuite}</span>
-          {tel && mention ? <span>{mention}</span> : null}
+          {tel ? (
+            <span>
+              {/* De 1024 a 1279 px, la barre n'a la place que du bouton : le numero s'ecrit ici. */}
+              <a href={tel} className="s2-fine-tel">{SITE_CONFIG.phone}</a>
+              {mention}
+            </span>
+          ) : null}
           {tel ? null : <HorairesIntervention />}
         </div>
       </div>

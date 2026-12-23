@@ -5,11 +5,6 @@
   "note": "Refaire avec : node ops/garde-socle-v2/manifeste-v2.mjs",
   "fichiers": [
     {
-      "source": "../batiment/src/components/layout/StickyMobileCTA.tsx",
-      "chemin": "src/components/layout/StickyMobileCTA.tsx",
-      "empreinte": "c7f19b8bda2d948d26a5148b2bff7d1ca521fad961fe779392dd72895ba5f942"
-    },
-    {
       "source": "../batiment/src/components/socle/CanalWhatsapp.tsx",
       "chemin": "src/components/socle/CanalWhatsapp.tsx",
       "empreinte": "f9137c30326f91887c56671b9befe13dc2b022a29c726bd75fbc2f5a82dd126b"
@@ -62,12 +57,17 @@
     {
       "source": "src/components/layout/Header.tsx",
       "chemin": "src/components/layout/Header.tsx",
-      "empreinte": "0bdb77d13d180e9c3623f1006fcb59bd5a03048bf0de5ee211e3d00e16320f3e"
+      "empreinte": "d9e76f7c88871c5d9868a2b5d775a7654840ecafe007c00aaae604823663b5c2"
     },
     {
       "source": "src/components/layout/Pied.tsx",
       "chemin": "src/components/layout/Pied.tsx",
-      "empreinte": "e08fbef6066ae842fb8c18d874af08a0787f84020e288c4a246d5645f6b5add0"
+      "empreinte": "87c12e6eea49f93a134bfafd5630a3b81af91e835a11caffa826709b0f22c95b"
+    },
+    {
+      "source": "src/components/layout/StickyMobileCTA.tsx",
+      "chemin": "src/components/layout/StickyMobileCTA.tsx",
+      "empreinte": "83553b95985417b8994761826d1950dfbce8969be747ce2442f0cf231db6503f"
     },
     {
       "source": "src/components/socle/ChampVille.tsx",
@@ -107,22 +107,27 @@
     {
       "source": "src/components/socle/socle-v2.css",
       "chemin": "src/components/socle/socle-v2.css",
-      "empreinte": "436691768eadfe3d08abaace132cb7e4e87ce54754186d02fcf55be71f116ca2"
+      "empreinte": "aebb10cef53f2acf1f10096429e3dc3d58af605d19ad83c6f7d7603d40599089"
     },
     {
       "source": "src/components/socle/textes.ts",
       "chemin": "src/components/socle/textes.ts",
-      "empreinte": "0df2f44f95d0a1009808b5cac2577a406ce1d18f04d187f421afed6a972c8b22"
+      "empreinte": "95ea0fab498591ddb6cea3c59880d3dbe0d99fa89a62c7def3ce08b3a5f2a127"
     },
     {
       "source": "../../ops/garde-socle-v2/verifier-v2.mjs",
       "chemin": "scripts/garde-socle-v2.mjs",
-      "empreinte": "99899f779080ebdf52f9afa3224959b3571a091a0159b5c87d04249cd7d278e2"
+      "empreinte": "b86354cdd2c21bc0df6fab88df3e8765ffcc1a96744af954cbe3ca85c4bd8fbb"
     },
     {
       "source": "../../ops/garde-socle-v2/garde-liens.mjs",
       "chemin": "scripts/garde-liens.mjs",
-      "empreinte": "e1825baaa51063b77e1191345ea3434f2b318256c002da221ea42865630fa99a"
+      "empreinte": "cf0a5fb152039fece240ce2bf6591d23f99357dab6cbdc019501a5617f468928"
+    },
+    {
+      "source": "../../ops/garde-socle-v2/garde-premier-rendu.mjs",
+      "chemin": "scripts/garde-premier-rendu.mjs",
+      "empreinte": "e529197c95092b68b91d76a3dbe603359768ea1bf68c67f8ba2a4b43c7dd7dc7"
     },
     {
       "source": "../../ops/garde-socle-v2/lastmod.mjs",

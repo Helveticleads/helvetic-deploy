@@ -2,7 +2,8 @@
  * SOCLE BATIMENT V2 : le PIED DE PAGE.
  *
  * Bande de contact, quatre colonnes, FAQ, journal, A propos et Contact toujours
- * la, ligne legale. Les liens viennent de `src/data/pied.ts`, les couleurs de
+ * la, ligne legale sans annee : elle changerait le 1er janvier entre le HTML
+ * servi et l'affichage. Les liens viennent de `src/data/pied.ts`, les couleurs de
  * `src/styles/jetons.css`. Aucun lien vers un autre site du parc.
  *
  * Le numero suit la regle de l'en-tete : `telephone()` nul, rien de
@@ -93,7 +94,7 @@ export function Pied({ rappel }: { rappel?: ReactNode }) {
 
       <div className="s2-cadre s2-legal" data-hc-reserve>
         <p>
-          © {new Date().getFullYear()} {SITE_CONFIG.name}. {TEXTES_V2.droits}
+          © {SITE_CONFIG.name}. {TEXTES_V2.droits}
         </p>
         <ul>
           {PIED.legal.map((l) => (

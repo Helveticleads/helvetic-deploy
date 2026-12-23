@@ -28,6 +28,7 @@
  */
 import { spawn } from "node:child_process";
 import fs from "node:fs";
+import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -240,12 +241,32 @@ const RELEVE = `(async () => {
 
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".json": "application/json" };
 
-/** `lecture` : un autre releve des memes pages ({ espion, releve, recevoir }), voir controle-hydratation.mjs. */
+/**
+ * Le dossier, servi sur 127.0.0.1 : le navigateur garde les scripts en memoire
+ * d'une page a l'autre. Ni image, ni police, ni feuille ; `/api/` repond 404 ici.
+ */
+async function servir(dossier, styles) {
+  const serveur = http.createServer((q, r) => {
+    const chemin = decodeURIComponent(new URL(q.url, "http://x").pathname);
+    let f = path.join(dossier, chemin);
+    if (f.startsWith(dossier) && fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, "index.html");
+    const type = TYPES[path.extname(f)];
+    if (!type || type === "image/svg+xml" || /^\/(?:api|_a)\//.test(chemin) || !f.startsWith(dossier) || !fs.existsSync(f)) return r.writeHead(404).end();
+    r.writeHead(200, { "content-type": type, "cache-control": f.endsWith(".html") ? "no-store" : "max-age=3600" });
+    if (type === "text/css" && !styles) return r.end();
+    fs.createReadStream(f).pipe(r);
+  });
+  await new Promise((ok) => serveur.listen(0, "127.0.0.1", ok));
+  return serveur;
+}
+
+/** `lecture` : un autre releve des memes pages ({ espion, releve, recevoir, fuseau, styles }), voir controle-hydratation.mjs. */
 export async function controlerJs(dossier, pages, jugement, domaine, { onglets = 6, chrome = trouverChrome(), lecture = null } = {}) {
   if (!chrome) throw new Error("aucun Chrome ni Chromium : en installer un, ou le nommer par la variable CHROME");
   if (typeof WebSocket === "undefined") throw new Error("Node 22 ou plus est necessaire (WebSocket)");
+  const serveur = lecture ? await servir(path.resolve(dossier), lecture.styles) : null;
   const profil = fs.mkdtempSync(path.join(os.tmpdir(), "garde-liens-"));
-  const proc = spawn(chrome, ["--headless", "--remote-debugging-port=0", `--user-data-dir=${profil}`, "--no-first-run", "--no-default-browser-check", "--disable-background-networking", "--disable-component-update", "--disable-gpu", "--no-sandbox", "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows", "--host-resolver-rules=MAP * ~NOTFOUND", "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
+  const proc = spawn(chrome, ["--headless", "--remote-debugging-port=0", `--user-data-dir=${profil}`, "--no-first-run", "--no-default-browser-check", "--disable-background-networking", "--disable-component-update", "--disable-gpu", "--no-sandbox", "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows", "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1", "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
   try {
     const url = await new Promise((ok, non) => {
       let tampon = "";
@@ -272,7 +293,7 @@ export async function controlerJs(dossier, pages, jugement, domaine, { onglets =
     };
     const envoyer = (method, params = {}, sessionId) => new Promise((ok, non) => { n += 1; attente.set(n, { ok, non }); ws.send(JSON.stringify({ id: n, method, params, sessionId })); });
 
-    const base = `https://${domaine}`;
+    const base = serveur ? `http://127.0.0.1:${serveur.address().port}` : `https://${domaine}`;
     const file = [...pages];
     const constats = [];
     const erreurs = [];
@@ -300,7 +321,8 @@ export async function controlerJs(dossier, pages, jugement, domaine, { onglets =
         void ici("Fetch.fulfillRequest", { requestId, responseCode: 200, responseHeaders: [{ name: "content-type", value: TYPES[path.extname(f)] ?? "application/octet-stream" }], body: fs.readFileSync(f).toString("base64") }).catch(() => {});
       });
       await ici("Page.enable");
-      await ici("Fetch.enable", { patterns: [{ urlPattern: "*" }] });
+      if (lecture?.fuseau) await ici("Emulation.setTimezoneOverride", { timezoneId: lecture.fuseau });
+      if (!lecture) await ici("Fetch.enable", { patterns: [{ urlPattern: "*" }] });
       await ici("Page.addScriptToEvaluateOnNewDocument", { source: lecture?.espion ?? ESPION });
       for (let p = file.shift(); p; p = file.shift()) {
         const page = p === "404.html" ? "/404.html" : adresse(p);
@@ -335,6 +357,8 @@ export async function controlerJs(dossier, pages, jugement, domaine, { onglets =
     ws.close();
     return { ...compte, hotesCoupes: [...compte.hotesCoupes], constats, erreurs };
   } finally {
+    serveur?.closeAllConnections();
+    serveur?.close();
     proc.kill();
     await new Promise((f) => (proc.exitCode !== null || proc.signalCode ? f() : proc.once("exit", f)));
     fs.rmSync(profil, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });

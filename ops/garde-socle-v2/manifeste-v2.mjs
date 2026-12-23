@@ -5,8 +5,8 @@
  *
  * Meme forme que le manifeste v1 : la garde v1.6.7 du site lit celui-ci sans
  * changement. Les fichiers de la v1 y sont designes par leur place d'origine
- * (`../batiment/...`) : une seule copie dans le depot. Header.tsx et
- * csp-batiment.conf changent de source ; HeroForm.tsx cede la place a Formulaire.tsx.
+ * (`../batiment/...`) : une seule copie dans le depot. Header.tsx,
+ * StickyMobileCTA.tsx et csp-batiment.conf changent de source ; HeroForm.tsx cede la place a Formulaire.tsx.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -21,6 +21,7 @@ const V2 = [
   "deploy/csp-batiment.conf",
   "src/components/layout/Header.tsx",
   "src/components/layout/Pied.tsx",
+  "src/components/layout/StickyMobileCTA.tsx",
   "src/components/socle/ChampVille.tsx",
   "src/components/socle/Formulaire.tsx",
   "src/components/socle/Lien.tsx",
@@ -34,6 +35,7 @@ const V2 = [
 const GARDES = [
   ["verifier-v2.mjs", "garde-socle-v2.mjs"],
   ["garde-liens.mjs", "garde-liens.mjs"],
+  ["garde-premier-rendu.mjs", "garde-premier-rendu.mjs"],
   ["lastmod.mjs", "lastmod.mjs"],
 ];
 
