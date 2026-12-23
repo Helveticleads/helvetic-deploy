@@ -14,7 +14,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { controlerLiens, lireRedirections } from "./garde-liens.mjs";
+import { controlerLiens, lireFusions, lireRedirections } from "./garde-liens.mjs";
 import { controlerHydratation } from "./controle-hydratation.mjs";
 import { chargerTypescript, premierRendu } from "./garde-premier-rendu.mjs";
 import { mettreAJour, perimees, poserDates, releve } from "./lastmod.mjs";
@@ -91,6 +91,32 @@ rouge("2 menu sans « / » final", await garde(avec((m) => { m.familles[2].href 
 
 rouge("3 page de service oubliee", await garde(avec((m) => { m.corps.services = ""; })), /^3:\/services\/trois/);
 vert("3 ville hors du menu et de sa rubrique", await garde(avec((m) => { m.pages.push("villes/nyon"); })));
+
+/* Pages fusionnees : /services/trois/ a perdu tous ses liens, elle reste servie. */
+const fusion = (changer = () => {}, liste = { "/services/trois/": "/services/deux/" }, plan = ["", "services/deux/"]) => {
+  const d = avec((m) => { m.corps.services = ""; changer(m); });
+  fs.writeFileSync(path.join(d, "sitemap.xml"), `<urlset>${plan.map((p) => `<url><loc>https://${D}/${p}</loc></url>`).join("")}</urlset>`);
+  return garde(d, { fusionnees: new Map(Object.entries(liste)) });
+};
+vert("3 page fusionnee, servie sans aucun lien", await fusion());
+vert("3 page fusionnee, liste sans « / » final", await fusion(undefined, { "/services/trois": "/services/deux" }));
+rouge("3 liste vide : la page oubliee est refusee", await fusion(undefined, {}), /^3:\/services\/trois n'est ni/);
+rouge("3 fusion : une autre page oubliee reste refusee", await fusion((m) => { m.pages.push("services/quatre"); }), /^3:\/services\/quatre n'est ni/);
+rouge("3 fusion : arrivee absente", await fusion(undefined, { "/services/trois/": "/services/nulle-part/" }), /^3:page fusionnee \/services\/trois : son arrivee \/services\/nulle-part n'est pas/);
+rouge("3 fusion : arrivee elle-meme fusionnee", await fusion((m) => { m.pages.push("services/quatre"); }, { "/services/trois/": "/services/quatre/", "/services/quatre/": "/services/deux/" }), /^3:page fusionnee \/services\/trois : .*elle-meme fusionnee/);
+rouge("3 fusion : ancienne adresse disparue", await fusion(undefined, { "/services/trois/": "/services/deux/", "/services/cinq/": "/services/deux/" }), /^3:page fusionnee \/services\/cinq : .*plus dans le build/);
+rouge("3 fusion : encore dans le plan du site", await fusion(undefined, undefined, ["services/trois/"]), /^3:page fusionnee \/services\/trois : .*plan du site/);
+rouge("3 fusion : un lien dans une page", await fusion((m) => { m.corps.faq = '<a href="/services/trois/">Trois</a>'; }), /^3:lien vers la page fusionnee \/services\/trois\/ \(viser \/services\/deux\) : 1 lien/);
+rouge("3 fusion : un lien dans le menu", await fusion((m) => { m.familles[0].groupes[0].push(lien("/services/trois/", "Trois")); }), /^3:lien vers la page fusionnee/);
+if (avecJs) {
+  const d = avec((m) => { m.corps.services = ""; m.script = 'setTimeout(()=>document.querySelector("main").insertAdjacentHTML("beforeend","<a href=/services/trois/>x</a>"),60)'; });
+  rouge("3 fusion : un lien ajoute apres JavaScript", await garde(d, { js: true, parGabarit: 0, fusionnees: new Map([["/services/trois/", "/services/deux/"]]) }), /^3:lien vers la page fusionnee .*apres JavaScript/);
+}
+const listes = (texte) => { const f = path.join(tmp, "fusions.json"); fs.writeFileSync(f, texte); try { return [...lireFusions(f)].join(); } catch (e) { return `refus ${e.message}`; } };
+const mixtes = ['{ "/vieille/": "/v/", "fusions": { "/a/": "/b/" } }', '{ "redirections": { "/vieille/": "/v/" }, "fusions": { "/a/": "/b/" } }'];
+dire(mixtes.every((t) => listes(t) === "/a/,/b/" && [...lireRedirections(path.join(tmp, "fusions.json")).exactes].join() === "/vieille,/v/"), "vert  3 fusion : un seul fichier, fusions et redirections en service separees");
+dire(["{}", '{ "/a/": "/b/" }', '{ "fusions": {} }', "[]"].every((t) => listes(t) === ""), "vert  3 fusion : sans table « fusions », aucune page n'est exclue");
+dire(['{ "fusions": [] }', '{ "fusions": { "a": "/b/" } }', '{ "fusions": { "/a/": 1 } }', "{"].every((t) => listes(t).startsWith("refus")), "rouge 3 fusion : un fichier mal ecrit arrete la garde");
 
 rouge("4 lien sans icone", await garde(avec((m) => { m.familles[0].groupes[0][0].icone = null; })), /^4:.*n'a pas d'icone/);
 rouge("4 icone absente de la planche", await garde(avec((m) => { m.familles[0].groupes[0][0].icone = "zzz"; })), /^4:.*zzz/);

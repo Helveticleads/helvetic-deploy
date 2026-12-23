@@ -96,15 +96,33 @@ export function lireRedirections(fichier) {
   return { exactes, motifs };
 }
 
+/**
+ * Les pages fusionnees d'un site : Map(ancienne -> arrivee), lues dans la table
+ * « fusions » du fichier des redirections. Elles restent servies, sans aucun
+ * lien, jusqu'a la pose de leur 301 ; les autres lignes du fichier sont des
+ * redirections deja en service, dont la page peut avoir quitte le build.
+ */
+export function lireFusions(fichier) {
+  let lu;
+  try { lu = JSON.parse(lire(fichier)); } catch (e) { throw new Error(`${fichier} : JSON illisible, ${e.message}`); }
+  const table = lu?.fusions ?? {};
+  if (typeof table !== "object" || Array.isArray(table)) throw new Error(`${fichier} : « fusions » est une table { "/ancienne/": "/arrivee/" }`);
+  for (const [de, vers] of Object.entries(table)) {
+    if (!de.startsWith("/") || typeof vers !== "string" || !vers.startsWith("/")) throw new Error(`${fichier}, fusions, « ${de} » : deux adresses du site sont attendues, chacune commence par « / »`);
+  }
+  return new Map(Object.entries(table));
+}
+
 /* ------------------------------------------------------------------ */
 /* Le jugement d'un lien                                                */
 /* ------------------------------------------------------------------ */
 
 /**
  * Rend une fonction (href, page) -> null si le lien est juste ou ne nous
- * regarde pas, sinon { type: "absent" | "redirige", cible }.
+ * regarde pas, sinon { type: "absent" | "redirige" | "fusionnee", cible }.
+ * `fusions` : Map de chemins sans « / » final.
  */
-export function juge(dossier, { domaine, slash, redirections = [] }) {
+export function juge(dossier, { domaine, slash, redirections = [], fusions = new Map() }) {
   const base = `https://${domaine ?? "site.invalid"}`;
   const interne = (u) => u.hostname.replace(/^www\./, "") === new URL(base).hostname && /^https?:$/.test(u.protocol);
   const connus = new Map();
@@ -131,6 +149,8 @@ export function juge(dossier, { domaine, slash, redirections = [] }) {
     return null;
   };
   const juger = (chemin) => {
+    const arrivee = fusions.get(sansBarre(chemin));
+    if (arrivee) return { type: "fusionnee", cible: `${chemin} (viser ${arrivee})` };
     /* La redirection passe avant le fichier : le serveur la lit en premier. */
     const vers = redirection(chemin);
     if (vers) {
@@ -385,11 +405,11 @@ export function resumer(constats) {
 }
 
 /** Le controle complet. `defauts` porte les refus, `notes` ce qui est tolere. */
-export async function controlerLiens(dossier, { redirections = [], strict = false, js = false, parGabarit = 0 } = {}) {
+export async function controlerLiens(dossier, { redirections = [], fusions, strict = false, js = false, parGabarit = 0 } = {}) {
   const racine = path.resolve(dossier);
   const pages = pagesHtml(racine);
   const { domaine, slash } = formeDuSite(racine, pages);
-  const jugement = juge(racine, { domaine, slash, redirections });
+  const jugement = juge(racine, { domaine, slash, redirections, fusions });
   const html = controlerHtml(racine, pages, jugement);
   let apres = null;
   if (js) {

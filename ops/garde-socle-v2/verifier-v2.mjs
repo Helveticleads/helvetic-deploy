@@ -17,6 +17,8 @@
  *   --sans-js           HTML servi seulement
  *   --redirections <f>  redirections declarees, repetable ; sinon, le fichier
  *                       `scripts/redirections-declarees.json` du site s'il existe
+ * Pages fusionnees, servies sans lien jusqu'a leur 301 (refus 3) : la table
+ * « fusions » de ce meme fichier du site.
  *
  * Les refus portent le numero du plan (docs/SOCLE-BATIMENT-V2.md, § 9).
  */
@@ -24,7 +26,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { adresse, controlerJs, controlerLiens, formeDuSite, juge, lireRedirections, pagesHtml } from "./garde-liens.mjs";
+import { adresse, controlerJs, controlerLiens, formeDuSite, juge, lireFusions, lireRedirections, pagesHtml } from "./garde-liens.mjs";
 import { premierRendu } from "./garde-premier-rendu.mjs";
 
 const lire = (p) => fs.readFileSync(p, "utf8");
@@ -232,7 +234,7 @@ export async function contrastes(racine, domaine) {
   return lus.filter((x) => x && x[2] < LIMITES.contraste).map(([t, f, c]) => ({ refus: t === "menu-actif", dit: `--socle-${t} sur --socle-${f} : contraste ${(Math.floor(c * 100) / 100).toFixed(2)}, ${LIMITES.contraste} au moins` }));
 }
 
-export async function verifierPages(dossier, { redirections = [], js = true, parGabarit = 5 } = {}) {
+export async function verifierPages(dossier, { redirections = [], fusionnees = new Map(), js = true, parGabarit = 5 } = {}) {
   const racine = path.resolve(dossier);
   const pages = pagesHtml(racine);
   const defauts = [];
@@ -282,19 +284,22 @@ export async function verifierPages(dossier, { redirections = [], js = true, par
 
   /* 2 et 6. Les liens du menu et du pied. */
   const pied = liensDe(morceau(accueil, PIED, "</footer>")).map((l) => l.href);
-  const jugement = juge(racine, { domaine, slash, redirections });
+  const chemin = (h) => { try { return new URL(h, `https://${domaine}`).pathname.replace(/(.)\/+$/, "$1"); } catch { return h; } };
+  const fusions = new Map([...fusionnees].map(([de, vers]) => [chemin(de), chemin(vers)]));
+  const jugement = juge(racine, { domaine, slash, redirections, fusions });
   for (const [nom, liste] of [["menu", attendu], ["pied", pied]]) {
     for (const href of new Set(liste)) {
       const d = jugement(href, "/");
-      if (d) defauts.push(`2:le ${nom} mene a ${d.cible} : ${d.type === "absent" ? "aucune page dans le build" : "l'adresse redirige"}`);
+      if (d && d.type !== "fusionnee") defauts.push(`2:le ${nom} mene a ${d.cible} : ${d.type === "absent" ? "aucune page dans le build" : "l'adresse redirige"}`);
       const hote = /^https?:\/\//.test(href) ? new URL(href).hostname : null;
       if (hote && hote.replace(/^www\./, "") !== domaine && PARC.test(hote)) defauts.push(`6:le ${nom} mene a un autre site du parc : ${hote}`);
     }
   }
 
   /* 3. Chaque page d'une rubrique est dans le menu ou dans sa rubrique. Les
-     zones et les guides ont trop de pages : leur page de rubrique suffit. */
-  const chemin = (h) => { try { return new URL(h, `https://${domaine}`).pathname.replace(/(.)\/+$/, "$1"); } catch { return h; } };
+     zones et les guides ont trop de pages : leur page de rubrique suffit. Une
+     page fusionnee n'y est pas non plus, mais sa ligne de la liste est tenue. */
+  const sansHtml = (c) => c.replace(/\.html$/, "");
   const auMenu = new Set(attendu.map(chemin));
   for (const f of menu) {
     if (["zones", "guides"].includes(f.id)) continue;
@@ -302,7 +307,22 @@ export async function verifierPages(dossier, { redirections = [], js = true, par
     const filles = pages.map((p) => chemin(adresse(p))).filter((c) => c.startsWith(`${base}/`) && c.slice(base.length + 1).indexOf("/") < 0);
     const rubrique = path.join(racine, base, "index.html");
     const liees = new Set(fs.existsSync(rubrique) ? liensDe(lire(rubrique)).map((l) => chemin(l.href)) : []);
-    for (const c of filles) if (!auMenu.has(c) && !liees.has(c)) defauts.push(`3:${c} n'est ni dans le menu ni dans sa rubrique ${base}`);
+    for (const c of filles) if (!auMenu.has(c) && !liees.has(c) && !fusions.has(sansHtml(c))) defauts.push(`3:${c} n'est ni dans le menu ni dans sa rubrique ${base}`);
+  }
+  const avis = [];
+  if (fusions.size > 0) {
+    const servies = new Set(pages.map((p) => sansHtml(chemin(adresse(p)))));
+    const plan = fs.readdirSync(racine, { recursive: true }).filter((f) => f.endsWith(".xml"))
+      .flatMap((f) => [...lire(path.join(racine, f)).matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/g)].map((m) => chemin(m[1])));
+    const auPlan = new Set(plan);
+    if (plan.length === 0) avis.push("aucun plan du site dans le build : les pages fusionnees n'y ont pas ete cherchees");
+    for (const [de, vers] of fusions) {
+      const dit = (quoi) => defauts.push(`3:page fusionnee ${de} : ${quoi}`);
+      if (!servies.has(de)) dit("elle n'est plus dans le build, la retirer de la liste");
+      if (fusions.has(vers)) dit(`son arrivee ${vers} est elle-meme fusionnee`);
+      else if (!servies.has(vers)) dit(`son arrivee ${vers} n'est pas dans le build`);
+      if (auPlan.has(de)) dit("elle est encore dans le plan du site");
+    }
   }
 
   /* 8. Le formulaire, entier dans le HTML servi, avec les cles du site. */
@@ -325,9 +345,8 @@ export async function verifierPages(dossier, { redirections = [], js = true, par
   /* 10. Tous les liens internes, dans le HTML puis apres le JavaScript. */
   defauts.push(...verifierLongueurs(racine, pages));
 
-  const bilan = await controlerLiens(racine, { redirections, strict: true, js, parGabarit });
-  for (const d of bilan.defauts) defauts.push(`10:${d.replace(/^liens:/, "")}`);
-  const avis = [];
+  const bilan = await controlerLiens(racine, { redirections, fusions, strict: true, js, parGabarit });
+  for (const d of bilan.defauts) defauts.push(/^liens:fusionnee /.test(d) ? `3:lien vers la page ${d.slice(6)}` : `10:${d.replace(/^liens:/, "")}`);
   if (js) for (const c of await contrastes(racine, domaine)) c.refus ? defauts.push(`7:${c.dit}`) : avis.push(c.dit);
   return { defauts, avis, pages: pages.length, liens: bilan.liens, apres: bilan.apres };
 }
@@ -348,6 +367,7 @@ async function principal() {
   const site = path.resolve(o.site);
   const declarees = path.join(site, "scripts/redirections-declarees.json");
   if (o.redirections.length === 0 && fs.existsSync(declarees)) o.redirections.push(lireRedirections(declarees));
+  if (fs.existsSync(declarees)) o.fusionnees = lireFusions(declarees);
 
   const r = o.pages ? await verifierPages(path.resolve(site, o.pages), o) : { defauts: verifierSource({ site, reference: o.reference }) };
   if (!o.pages) {
@@ -367,7 +387,7 @@ async function principal() {
     process.exit(1);
   }
   console.log(o.pages
-    ? `${nom}_OK ${r.pages} page(s), ${r.liens} liens dans le HTML${r.apres ? `, ${r.apres.liens} apres JavaScript sur ${r.apres.pages} page(s)` : ""}, 0 lien absent, 0 redirection`
+    ? `${nom}_OK ${r.pages} page(s), ${r.liens} liens dans le HTML${r.apres ? `, ${r.apres.liens} apres JavaScript sur ${r.apres.pages} page(s)` : ""}, 0 lien absent, 0 redirection${o.fusionnees?.size ? `, ${o.fusionnees.size} page(s) fusionnee(s) sans aucun lien` : ""}`
     : `${nom}_OK fichiers conformes${o.reference ? " a la reference" : ""}, aucune couleur en dur, jetons complets, rien de changeant au premier rendu`);
 }
 

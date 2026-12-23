@@ -288,7 +288,7 @@ node ./scripts/garde-socle.mjs && node ./scripts/garde-socle-v2.mjs && ... && no
 |---|---|
 | 1 | plus de 6 familles, 6 groupes par panneau ou 8 liens par groupe |
 | 2 | un lien du menu ou du pied vise une page absente du build, ou une adresse qui redirige |
-| 3 | une page d'une famille n'est ni dans le menu ni dans sa rubrique |
+| 3 | une page d'une famille n'est ni dans le menu ni dans sa rubrique, sauf page fusionnée déclarée ; ou une ligne de cette liste est fausse |
 | 4 | un lien de panneau sans icône, icône absente de la planche, libellé en double |
 | 5 | le menu ou le pied n'est pas une fois et une seule dans chaque page servie, ou un lien y est deux fois |
 | 6 | un lien du menu ou du pied vers un autre site du parc |
@@ -302,11 +302,27 @@ node ./scripts/garde-socle.mjs && node ./scripts/garde-socle-v2.mjs && ... && no
 
 - Les familles `zones` et `guides` sont hors du refus 3 : leurs pages sont trop
   nombreuses pour le menu. Garder ces deux `id`.
+- **Pages fusionnées**, servies sans aucun lien jusqu'à la pose de leur 301 :
+  table `fusions` de `scripts/redirections-declarees.json` (ci-dessous). Le refus 3
+  ignore ces adresses, et elles seules. Il refuse si l'arrivée n'est pas dans le
+  build ou est elle-même fusionnée, si l'ancienne page n'est plus dans le build ou
+  reste dans le plan du site, et si un lien interne la vise encore, menu et pied
+  compris, dans le HTML puis après JavaScript. Quand la 301 est en service, la page
+  sort du build et sa ligne passe de `fusions` à `redirections`, dans le même
+  commit. Table absente ou vide : rien ne change.
 - Refus 10, après JavaScript : 5 pages par famille dans le build
   (`--par-gabarit`), affichage puis clic sur chaque bouton. Il faut Chrome ou
   Chromium ; toute requête vers l'extérieur ou vers `/api/` est coupée.
-- Adresses que le serveur redirige : `scripts/redirections-declarees.json`,
-  `{ "/ancienne": "/cible/" }`. La cible doit exister.
+- Adresses que le serveur redirige déjà : table `redirections` du même fichier. La
+  cible doit exister. La forme d'avant, une seule table à plat, reste lue :
+
+```json
+{
+  "redirections": { "/ancienne": "/cible/" },
+  "fusions": { "/page-fusionnee/": "/page-gardee/" }
+}
+```
+
 - Refus 11 : caractères réels, entités décodées. Une page `noindex` n'est tenue
   qu'au maximum. La garde plus stricte d'un site reste.
 
@@ -481,4 +497,20 @@ médiane de 3 ; 433 pages lues, 0 erreur, balises de tête conservées :
 | `preuve-cles.mjs` | les clés des 8 sites, `npa` et `canton` |
 | `preuve-version.mjs <étiquette>` | sans `garde_socle_version`, le travail d'avant à l'octet près |
 
+`preuve-v2.mjs` a besoin de TypeScript pour le refus 13. Sur un poste, lui désigner
+un dossier qui l'a :
+
+```
+TYPESCRIPT_DEPUIS=<dossier>/package.json node ops/garde-socle-v2/preuve-v2.mjs
+```
+
 Après toute modification du socle v2 : `node ops/garde-socle-v2/manifeste-v2.mjs`.
+
+## 15. Journal
+
+Ce qui a changé après les lots L0-1 à L0-4, et ce qu'un site déjà posé reprend. Le
+plus simple est de relancer `poser-v2.mjs` : il ne remplace que ces fichiers.
+
+| Date | Changement | À reprendre dans le site |
+|---|---|---|
+| 23.12.2026 | refus 3 : liste des pages fusionnées, table `fusions` de `scripts/redirections-declarees.json` (§ 9). Un site sans page fusionnée n'a rien à écrire | `scripts/garde-socle-v2.mjs`, `scripts/garde-liens.mjs`, `scripts/socle-manifeste.json` |

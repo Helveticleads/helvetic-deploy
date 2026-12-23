@@ -123,6 +123,7 @@ const gestes = [
   [!/garde-socle-v2\.mjs\s+--pages/.test(build), "package.json, build : ajouter `node ./scripts/garde-socle-v2.mjs --pages dist/public` en toute fin"],
   [jetonsManquants.length > 0, `src/styles/jetons.css : ajouter ${jetonsManquants.join(", ")} (modele et contraste : socle/batiment-v2/exemples/src/styles/jetons.css)`],
   [!existe("scripts/redirections-declarees.json"), "si le serveur redirige des adresses du site : les ecrire dans scripts/redirections-declarees.json, { \"/ancienne\": \"/cible/\" }"],
+  [!existe("scripts/redirections-declarees.json") || !/"fusions"/.test(lire(ici("scripts/redirections-declarees.json"))), "si des pages fusionnees restent servies jusqu'a leur 301 : la table \"fusions\" du meme fichier, { \"fusions\": { \"/ancienne/\": \"/arrivee/\" } }, sinon refus 3"],
   [/\bcreateRoot\b/.test(existe("src/main.tsx") ? lire(ici("src/main.tsx")) : ""), "hydrateRoot, SEULEMENT si l'architecture le demande pour ce site : trois gestes ensemble dans main.tsx, entry-server.tsx et le composant de tete, puis `node ops/garde-socle-v2/controle-hydratation.mjs dist/public` (doc, § 13)"],
   [true, "si `garde-socle-v2.mjs` refuse une valeur changeante au premier rendu (refus 13) : une date d'article s'ecrit avec `timeZone: \"Europe/Zurich\"`, une annee se retire, le reste se remplit dans useEffect"],
   [true, "en DERNIER, juste avant la mise en ligne et apres le deplacement de l'etiquette v1 : `garde_socle_version: batiment-v2` dans le deploy.yml du site"],
