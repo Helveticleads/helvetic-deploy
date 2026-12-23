@@ -124,8 +124,8 @@ const ACCEPTES = {
     de: ["Schreiben Sie hier keinen Türcode und nicht, wann niemand zu Hause ist.", "Fotografieren Sie keine Schlüssel und keine Zugangscodes.", "Bei längerer Abwesenheit die Absperrung schliessen.", "Nennen Sie das Stockwerk, nie den Alarmcode.", "Türcodes, Alarmhinweise, Abwesenheiten und Schlüsselnummern gehören nicht in eine allgemeine Nachricht."],
   },
   photo: {
-    fr: ["Joignez des photos à votre dossier pour la commune.", "Envoyez les photos à votre assurance.", "Alertez la gérance avec des photos datées.", "Ne joignez pas de photo au formulaire.", "Photographiez les dégâts avant de nettoyer.", "Photo : exemple de chantier"],
-    de: ["Senden Sie die Fotos Ihrer Versicherung.", "Legen Sie der Gemeinde Fotos bei.", "Bitte keine Fotos im Formular.", "Fotografieren Sie den Schaden.", "Schadenbild im Formular nennen."],
+    fr: ["Joignez des photos à votre dossier pour la commune.", "Envoyez les photos à votre assurance.", "Alertez la gérance avec des photos datées.", "Ne joignez pas de photo au formulaire.", "Photographiez les dégâts avant de nettoyer.", "Vous décrivez le toit dans le formulaire et vous gardez vos photos pour le rappel.", "Photo : exemple de chantier"],
+    de: ["Senden Sie die Fotos Ihrer Versicherung.", "Legen Sie der Gemeinde Fotos bei.", "Bitte keine Fotos im Formular.", "Fotografieren Sie den Schaden.", "Beschreiben Sie das Dach im Formular und behalten Sie die Fotos für den Rückruf.", "Schadenbild im Formular nennen."],
   },
   "document, etape, interlocuteur, transparence": {
     fr: ["Demandez un rapport écrit.", "Une attestation ne s'établit jamais sans passage."],
@@ -141,7 +141,7 @@ dire(regles.every((r) => ["fr", "de"].every((l) => REGLES.some((x) => x.regle ==
 dire(promesses("Demandez un devis ; nous sommes disponibles 24h/24.", "fr").length === 1, "rouge un conseil n'excuse pas la promesse qui le suit");
 
 for (const [l, t] of [["fr", "N'oubliez pas de noter le digicode."], ["de", "Vergessen Sie nicht: Türcode im Formular angeben."], ["fr", "Indiquez vos absences dans le message."], ["fr", "Cinq champs utiles: commune, appareil, depuis quand, refoulement oui/non, digicode."], ["fr", "Symptômes, commune, accès, étage, digicode → dossier enregistré, puis réponse."], ["fr", "Photos et digicode dans le formulaire réduisent le temps perdu sur place."], ["de", "Terminfenster und Zugangscode für Mehrfamilienhäuser helfen bei der Planung."], ["de", "Teilen Sie uns Ihre Abwesenheiten mit."], ["fr", "Précisez où se trouve la cachette de la clé."], ["de", "Schreiben Sie, ob der Schlüssel beim Nachbarn liegt."]]) dire(promesses(t, l).some((x) => x.regle === "acces"), `rouge ${l} acces`, t);
-for (const [l, t] of [["fr", "Décrivez votre façade dans le formulaire : surface, matériau, photos si possible."], ["fr", "Le formulaire reste le canal le plus simple pour joindre photos et contraintes."], ["de", "Formular: Symptome, Ofentyp, Fotos."], ["de", "Fotos und kurze Beschreibung im Formular helfen."]]) dire(promesses(t, l).some((x) => x.regle === "photo"), `rouge ${l} photo`, t);
+for (const [l, t] of [["fr", "Décrivez votre façade dans le formulaire : surface, matériau, photos si possible."], ["fr", "Le formulaire reste le canal le plus simple pour joindre photos et contraintes."], ["fr", "Gardez vos photos, puis joignez une photo au formulaire."], ["de", "Formular: Symptome, Ofentyp, Fotos."], ["de", "Fotos und kurze Beschreibung im Formular helfen."]]) dire(promesses(t, l).some((x) => x.regle === "photo"), `rouge ${l} photo`, t);
 
 /* 3. Les endroits lus. */
 let n = 0;
@@ -317,6 +317,7 @@ for (const t of [
   ["Les solvants de cette peinture donnent parfois des maux de tête."],
   ["Le détecteur bipe : changez la pile, il ne sonne pas pour rien."],
   ["Posez un détecteur de monoxyde près de la chambre."],
+  ["Présence de détecteurs d'alarme sur la baie : une obturation mal placée peut déclencher des alertes, signalez l'installateur."],
   ["Der Schwindel mit falschen Kaminfegern: Verlangen Sie den Ausweis."],
 ]) dire(gestesMonoxyde(t).length === 0, "vert  monoxyde", gestesMonoxyde(t)[0]?.geste ?? t.join(" ").slice(0, 80));
 

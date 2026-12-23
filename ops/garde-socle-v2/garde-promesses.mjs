@@ -187,6 +187,9 @@ const RAPPEL = new RegExp(re("\\bn'oubliez pas\\b|\\bvergessen Sie nicht\\b").so
 /* Des photos pour un autre que l'entreprise. */
 const DESTINATAIRE = re("\\b(?:commune|canton|autorités?|gérance|régie|syndic|bailleur|propriétaire|assurances?|assureur|Gemeinde|Kanton|Behörden?|\\p{L}*[vV]erwaltung|Vermieter\\p{L}*|Eigentümer\\p{L}*|\\p{L}*[vV]ersicherung)\\b");
 
+/* « Gardez vos photos pour le rappel » : le conseil voulu. */
+const GARDER = re("\\bgard(?:ez|er) (?:vos|les|des|ces) photos\\b|\\b(?:behalten|bewahren) Sie (?:die|Ihre) (?:Fotos|Bilder|Aufnahmen)\\b");
+
 /** Les promesses d'une phrase : [{ regle, extrait }]. */
 export function promesses(phrase, langue, champ = false) {
   const p = phrase.replace(/[\u00a0\u202f\u2009]/g, " ").replace(/[’ʼ]/g, "'").replace(/(?:https?:\/|(?<=^|\s))\/[a-z][^\s]*/g, " ").replace(/\s+/g, " ").trim();
@@ -200,7 +203,7 @@ export function promesses(phrase, langue, champ = false) {
       const apres = p.slice(m.index + m[0].length);
       if (regle === "disponibilite" && (SECOURS.test(p) || AU_SITE.test(avant.slice(-40)))) continue;
       if (regle === "reponse" && AUTORITE.test(p)) continue;
-      if (regle === "photo" && DESTINATAIRE.test(p)) continue;
+      if (regle === "photo" && (DESTINATAIRE.test(p) || p.replace(GARDER, " ").search(motif) < 0)) continue;
       const dit = SAISIE.has(regle) ? (avant + m[0]).replace(RAPPEL, " ") : avant.split(/[,;:.!?]/).at(-1).slice(-40) + m[0];
       if (regle !== "transparence" && NEGATION.test(dit)) continue;
       if (SAISIE.has(regle)) { out.set(regle, m[0]); break; }
@@ -382,7 +385,7 @@ export function gestesFlamme(textes) {
  * coupe l'appareil, on aere » ne suffit pas.
  */
 const MALAISE = re("\\b(?:maux de tête|mal (?:à la|de) tête|nausées?|vertiges?|étourdissements?|Kopfschmerz\\p{L}*|Kopfweh|Übelkeit|Schwindel(?:gefühl\\p{L}*)?(?! (?:mit|von))|schwindlig)\\b");
-const SONNE = re("\\b(?:(?:détecteurs?|avertisseurs?)(?! (?:de|d') ?(?:fumées?|mouvement|fuites?|eau))|\\p{L}*(?:CO|monoxid|Gas)[-‑]?(?:Warn\\p{L}*|\\p{L}*melder)|CO[-‑]Alarm|Melder)\\b[^.;!?]{0,60}\\b(?:sonn\\p{L}+|se déclench\\p{L}+|retentit|en alarme|alarme|piep\\p{L}*|schlägt|anschlägt|ertönt|auslös\\p{L}*|Alarm)\\b|\\b(?:schlägt|piept|ertönt) (?:der|ein|Ihr) (?:CO|Gas|Kohlenmonoxid)[-‑]?\\p{L}*melder\\b");
+const SONNE = re("\\b(?:(?:détecteurs?|avertisseurs?)(?! (?:de|d') ?(?:fumées?|mouvement|fuites?|eau|alarme|intrusion))|\\p{L}*(?:CO|monoxid|Gas)[-‑]?(?:Warn\\p{L}*|\\p{L}*melder)|CO[-‑]Alarm|Melder)\\b[^.;!?]{0,60}\\b(?:sonn\\p{L}+|se déclench\\p{L}+|retentit|en alarme|alarme|piep\\p{L}*|schlägt|anschlägt|ertönt|auslös\\p{L}*|Alarm)\\b|\\b(?:schlägt|piept|ertönt) (?:der|ein|Ihr) (?:CO|Gas|Kohlenmonoxid)[-‑]?\\p{L}*melder\\b");
 const COMBUSTION = re("\\b(?:monoxyde|CO|gaz|mazout|chaudières?|poêles?|cheminées?|combustion|fumées?|brûleurs?|chauffe-eau|chauffages?|inserts?|conduits?|\\p{L}*monoxid\\p{L}*|\\p{L}*gas\\p{L}*|\\p{L}*heizung\\p{L}*|\\p{L}*[oö]fen|\\p{L}*ofens?|\\p{L}*kessel\\p{L}*|Kamin\\p{L}*|Cheminée\\p{L}*|Verbrennung\\p{L}*|Therme\\p{L}*|Rauch\\p{L}*)\\b");
 const PILE = re("\\b(?:piles?|Batterien?)\\b");
 const AU_DEHORS = re("\\b(?:à l'air libre|an die frische Luft)\\b");

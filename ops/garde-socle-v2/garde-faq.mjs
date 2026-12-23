@@ -128,7 +128,7 @@ export function defautsDeFaq(html) {
   for (const m of contenu.matchAll(/<details\b[^>]*>([\s\S]*?)<\/details>/gi)) {
     const [resume] = m[1].match(/<summary\b[\s\S]*?<\/summary>/i) ?? [""];
     if (cle(m[1].replace(resume, " ")).length < VIDE) manque(texte(resume));
-    if (!/^<details\b[^>]*\sopen\b/i.test(m[0])) replies.push(m[1].replace(resume, ""));
+    if (!/^<details\b[^>]*\sopen\b/i.test(m[0])) replies.push(m[1].slice(m[1].indexOf(resume) + resume.length));
   }
 
   /* Ce qui se lit sans clic : le contenu de la page, sans le pied ni les reponses repliees. */
