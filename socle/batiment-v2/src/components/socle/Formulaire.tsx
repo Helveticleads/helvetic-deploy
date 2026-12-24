@@ -49,6 +49,10 @@ const { cles, etapes } = F;
 const TOTAL = etapes.length;
 /** Un double clic ne repond pas a deux questions. */
 const DELAI_ETAPE = 300;
+/** Largeur d'un mot, estimee en lettres : i, l, t comptent pour une demie, m et w pour une et demie. */
+const largeur = (mot: string) => [...mot].reduce((n, l) => n + (/[iljtfrîïI]/.test(l) ? 0.5 : /[mw]/i.test(l) ? 1.5 : 1), 0);
+/** Au-dela de neuf, le mot ne tient pas dans deux colonnes au telephone (mesure a 360 px sur 669 choix). */
+const motLong = (texte: string) => texte.replace(/\u00ad/g, "").split(/[^\p{L}]+/u).some((mot) => largeur(mot) >= 9);
 
 /** Le reglage des cles, lu par la garde v2 dans le HTML servi. */
 export const signatureCles = () =>
@@ -235,7 +239,7 @@ export function Formulaire({ choix, className }: { choix?: ReponsesFormulaire; c
             </p>
 
             {e.type === "choix" ? (
-              <div className="f2-choix">
+              <div className="f2-choix" data-long={e.choix.some((c) => motLong(c.libelle)) || undefined}>
                 {e.choix.map((c) => (
                   <button
                     key={c.valeur}

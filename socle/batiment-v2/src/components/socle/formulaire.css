@@ -86,9 +86,9 @@
   hyphens: auto;
   overflow-wrap: break-word;
 }
-/* Au telephone, des choix a deux lignes prennent toute la largeur. */
+/* Au telephone, des choix a deux lignes ou un mot long prennent toute la largeur : le mot reste entier. */
 @media (width < 30rem) {
-  .f2-choix:has(small) {
+  .f2-choix:is(:has(small), [data-long]) {
     grid-template-columns: minmax(0, 1fr);
   }
 }
